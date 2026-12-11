@@ -436,9 +436,6 @@
           </div>
         </div>
 
-        <!-- Filtro rápido de profissional no smartphone -->
-        <div id="agendaMobileProfBar" class="flex sm:hidden items-center gap-1.5 overflow-x-auto pb-1"></div>
-
         <div style="-webkit-overflow-scrolling: touch;" class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
           <div id="agendaGradeMatriz" class="w-full sm:min-w-[780px]"></div>
         </div>
@@ -883,6 +880,18 @@
     <button data-tab="auditoria" onclick="setTab('auditoria')" class="bottom-nav-item"><span class="text-base leading-none">🛡️</span><span>Audit.</span></button>
     <button data-tab="master" onclick="setTab('master')" class="bottom-nav-item text-amber-600"><span class="text-base leading-none">⚙️</span><span>Master</span></button>
   </nav>
+
+  <!-- Modal de Ações do Agendamento (Mobile / Detalhes) -->
+  <div id="modalAcoesAgendamento" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5">
+    <div class="surface-card rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Detalhes do Agendamento</h3>
+        <button type="button" onclick="fecharModalAcoesAgendamento()" class="btn-3d-soft rounded-xl px-3 py-1.5 font-bold">✕</button>
+      </div>
+      <div id="acoesAgDetalhes" class="surface-soft rounded-xl p-3 space-y-1"></div>
+      <div id="acoesAgBotoes" class="grid grid-cols-2 gap-2"></div>
+    </div>
+  </div>
 
   <!-- Modais -->
   <div id="modalPrazoRenovacao" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5">
@@ -1723,6 +1732,38 @@
       showToast(`Movido para ${destProf.nome} às ${destHora}!`);
     };
 
+    window.abrirModalAcoesAgendamento = function (agId) {
+      if (state.role === "cliente") return;
+      const a = state.agendamentos.find((x) => x.id === agId);
+      if (!a) return;
+      const fin = a.status === "Finalizado";
+      const ate = a.status === "Em atendimento";
+      const isMovendo = state.movendoAgendamentoId === a.id;
+
+      document.getElementById("acoesAgDetalhes").innerHTML = `
+        <p class="font-bold text-sm">${a.clienteNome}</p>
+        <p class="text-[var(--text-muted)]">Profissional: <strong>${a.profissionalNome}</strong></p>
+        <p class="text-[var(--text-muted)]">Serviço: <strong>${a.servico}</strong></p>
+        <p class="text-[var(--text-muted)]">Horário: <strong>${a.hora} – ${a.horaFim || somarMinutosHora(a.hora, a.duracaoMin || 30)}</strong> • Status: <strong>${a.status}</strong></p>
+        ${a.horaInicioReal ? `<p class="font-semibold text-emerald-600">Início real: ${a.horaInicioReal}${a.horaFimReal ? ` • Fim: ${a.horaFimReal}` : ""}</p>` : ""}
+      `;
+
+      document.getElementById("acoesAgBotoes").innerHTML = `
+        ${!fin && !ate ? `<button type="button" onclick="fecharModalAcoesAgendamento();iniciarServicoAgenda('${a.id}')" class="btn-grad-sky rounded-xl py-2.5 font-bold">▶ Iniciar</button>` : ""}
+        ${!fin ? `<button type="button" onclick="fecharModalAcoesAgendamento();abrirModalFinalizarAtendimento('${a.id}')" class="btn-grad-emerald rounded-xl py-2.5 font-bold">✓ Finalizar</button>` : ""}
+        ${!fin ? `<button type="button" onclick="fecharModalAcoesAgendamento();ativarMoverAgendamentoMobile('${a.id}')" class="btn-grad-amber rounded-xl py-2.5 font-bold">${isMovendo ? "Cancelar Mover" : "⇄ Mover"}</button>` : ""}
+        ${!fin ? `<button type="button" onclick="fecharModalAcoesAgendamento();cancelarAgendamentoAgenda('${a.id}')" class="btn-grad-rose rounded-xl py-2.5 font-bold">✕ Cancelar</button>` : ""}
+        <button type="button" onclick="fecharModalAcoesAgendamento();enviarWhatsAppAgendamento('${a.id}')" class="btn-grad-emerald rounded-xl py-2.5 font-bold">💬 WhatsApp</button>
+        <button type="button" onclick="fecharModalAcoesAgendamento();emitirReciboAgendamentoPDF('${a.id}')" class="btn-3d-soft rounded-xl py-2.5 font-bold">📄 Recibo PDF</button>
+      `;
+
+      document.getElementById("modalAcoesAgendamento").classList.remove("hidden");
+    };
+
+    window.fecharModalAcoesAgendamento = function () {
+      document.getElementById("modalAcoesAgendamento").classList.add("hidden");
+    };
+
     function renderAgenda() {
       if (!state.autenticado) return;
       const inp = document.getElementById("agendaData");
@@ -1730,55 +1771,59 @@
       const dataSel = inp.value;
       document.getElementById("agendaDataFormatada").textContent = formatarDataCabecalhoAgenda(dataSel);
       const mat = document.getElementById("agendaGradeMatriz");
-      const todosProfs = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
-      if (!todosProfs.length) { mat.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-muted)]">Cadastre profissionais primeiro.</div>`; return; }
+      const profs = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
+      if (!profs.length) { mat.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-muted)]">Cadastre profissionais primeiro.</div>`; return; }
 
       const isMobile = window.innerWidth < 640;
-      if (isMobile) {
-        if (!state.agendaMobileProfId || !todosProfs.some((p) => p.id === state.agendaMobileProfId)) {
-          state.agendaMobileProfId = todosProfs[0].id;
-        }
-      }
-      const mobileBar = document.getElementById("agendaMobileProfBar");
-      if (mobileBar) {
-        mobileBar.innerHTML = todosProfs.map((p) => {
-          const ativo = p.id === state.agendaMobileProfId;
-          return `<button type="button" onclick="state.agendaMobileProfId='${p.id}';renderAgenda()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${ativo ? "btn-grad-amber" : "btn-3d-soft"}">${p.nome}</button>`;
-        }).join("");
-      }
-
-      const profs = isMobile ? todosProfs.filter((p) => p.id === state.agendaMobileProfId) : todosProfs;
-
       const agsDia = state.agendamentos.filter((a) => a.empresaId === state.empresaId && a.data === dataSel && (state.role !== "cliente" || !state.clienteAtivo || a.clienteId === state.clienteAtivo.id));
       const slotsPorProf = {}, hSet = new Set(["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]);
       profs.forEach((p) => { const s = gerarSlotsGradeProfissional(p.grade); slotsPorProf[p.id] = s; s.forEach((x) => hSet.add(x.hora)); });
       agsDia.forEach((a) => { if (a.hora) hSet.add(String(a.hora).slice(0, 5)); });
       const horas = Array.from(hSet).sort();
+
+      // Mostra TODOS os profissionais lado a lado, com colunas compactas no smartphone
       const colsStyle = isMobile
-        ? `grid-template-columns: 58px minmax(0, 1fr);`
+        ? `grid-template-columns: 42px repeat(${profs.length}, minmax(74px, 1fr));`
         : `grid-template-columns: 70px repeat(${profs.length}, minmax(200px, 1fr));`;
 
       const header = `<div class="grid border-b border-[var(--border-color)] surface-soft" style="${colsStyle}">
-        <div class="p-2.5 text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center border-r border-[var(--border-color)]">Hora</div>
-        ${profs.map((p) => `<div class="p-2.5 flex items-center gap-2 border-r last:border-r-0 border-[var(--border-color)]">
-          <img src="${p.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-9 h-9 rounded-full object-cover shrink-0" />
-          <div class="min-w-0"><p class="font-bold text-xs truncate">${p.nome}</p><p class="text-[10px] text-[var(--text-muted)]">${agsDia.filter((a) => a.profissionalId === p.id).length} agend.</p></div>
+        <div class="p-1.5 sm:p-2.5 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center border-r border-[var(--border-color)]">Hora</div>
+        ${profs.map((p) => `<div class="p-1.5 sm:p-2.5 flex flex-col sm:flex-row items-center gap-1 sm:gap-2 border-r last:border-r-0 border-[var(--border-color)] text-center sm:text-left min-w-0">
+          <img src="${p.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-7 h-7 sm:w-9 sm:h-9 rounded-full object-cover shrink-0" />
+          <div class="min-w-0 w-full">
+            <p class="font-bold text-[10px] sm:text-xs truncate leading-tight">${p.nome}</p>
+            <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)] leading-tight">${agsDia.filter((a) => a.profissionalId === p.id).length} ag.</p>
+          </div>
         </div>`).join("")}
       </div>`;
 
-      const linhas = horas.map((hf) => `<div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[80px]" style="${colsStyle}">
-        <div class="p-2 text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">${hf}</div>
+      const linhas = horas.map((hf) => `<div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[60px] sm:min-h-[80px]" style="${colsStyle}">
+        <div class="p-1 sm:p-2 text-[10px] sm:text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">${hf}</div>
         ${profs.map((p) => {
           const sl = (slotsPorProf[p.id] || []).find((s) => s.hora === hf);
           const itens = agsDia.filter((a) => a.profissionalId === p.id && String(a.hora || "").slice(0, 5) === hf);
-          if (sl?.isAlmoco && !itens.length) return `<div class="slot-almoco-hatch p-2 border-r last:border-r-0 border-[var(--border-color)] flex flex-col justify-center"><p class="font-bold text-xs text-[var(--text-muted)]">Almoço</p><p class="text-[10px] text-[var(--text-muted)]">${sl.hora}–${sl.horaFim}</p></div>`;
-          return `<div onclick="onClickSlotAgenda('${p.id}','${hf}')" ${state.role !== "cliente" ? `ondragover="onDragOverSlot(event)" ondragleave="onDragLeaveSlot(event)" ondrop="onDropAgendamentoSlot(event,'${p.id}','${hf}')"` : ""} class="p-1.5 border-r last:border-r-0 border-[var(--border-color)] space-y-1.5 ${state.role !== "cliente" ? "cursor-pointer" : ""} ${state.movendoAgendamentoId && !itens.length ? "bg-amber-500/5" : ""}">
-            ${!itens.length && sl && state.role !== "cliente" ? `<div class="text-[10px] text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-black/[0.02] flex justify-between"><span>Livre (${sl.hora}–${sl.horaFim})</span><span class="text-amber-600 font-bold">+</span></div>` : ""}
+          if (sl?.isAlmoco && !itens.length) {
+            return `<div class="slot-almoco-hatch p-1 sm:p-2 border-r last:border-r-0 border-[var(--border-color)] flex flex-col justify-center items-center sm:items-start text-center sm:text-left">
+              <p class="font-bold text-[9px] sm:text-xs text-[var(--text-muted)]">Almoço</p>
+              <p class="hidden sm:block text-[10px] text-[var(--text-muted)]">${sl.hora}–${sl.horaFim}</p>
+            </div>`;
+          }
+          return `<div onclick="onClickSlotAgenda('${p.id}','${hf}')" ${state.role !== "cliente" ? `ondragover="onDragOverSlot(event)" ondragleave="onDragLeaveSlot(event)" ondrop="onDropAgendamentoSlot(event,'${p.id}','${hf}')"` : ""} class="p-1 sm:p-1.5 border-r last:border-r-0 border-[var(--border-color)] space-y-1 sm:space-y-1.5 ${state.role !== "cliente" ? "cursor-pointer" : ""} ${state.movendoAgendamentoId && !itens.length ? "bg-amber-500/10" : ""}">
+            ${!itens.length && sl && state.role !== "cliente" ? `<div class="text-[9px] sm:text-[10px] text-[var(--text-muted)] px-1 sm:px-1.5 py-0.5 rounded bg-black/[0.02] flex justify-between items-center"><span class="truncate">${isMobile ? "Livre" : `Livre (${sl.hora}–${sl.horaFim})`}</span><span class="text-amber-600 font-bold">+</span></div>` : ""}
             ${itens.map((a) => {
               const fin = a.status === "Finalizado", enc = !fin && (a.encaixe || a.status === "Encaixe"), ate = !fin && !enc && a.status === "Em atendimento";
               const cls = fin ? "card-ag-finalizado" : (enc ? "card-ag-encaixe" : (ate ? "card-ag-atendimento" : "card-ag-confirmado"));
               const podeArrastar = !fin && state.role !== "cliente";
               const isMovendo = state.movendoAgendamentoId === a.id;
+
+              if (isMobile) {
+                return `<div onclick="event.stopPropagation();abrirModalAcoesAgendamento('${a.id}')" class="${cls} ${isMovendo ? "ring-2 ring-amber-500" : ""} rounded-lg p-1.5 space-y-0.5 shadow-sm cursor-pointer">
+                  <p class="font-bold text-[10px] leading-tight truncate">${a.clienteNome}</p>
+                  <p class="text-[9px] opacity-85 truncate">${a.servico}</p>
+                  <p class="text-[8px] font-bold opacity-75 truncate">${isMovendo ? "⇄ Movendo..." : a.status}</p>
+                </div>`;
+              }
+
               return `<div onclick="event.stopPropagation()" ${podeArrastar ? `draggable="true" ondragstart="onDragStartAgendamento(event,'${a.id}')" ondragend="onDragEndAgendamento(event)"` : ""} class="${cls} ${podeArrastar ? "ag-draggable" : ""} ${isMovendo ? "ring-2 ring-amber-500" : ""} rounded-xl p-2 space-y-1 shadow-sm">
                 <div class="flex justify-between gap-1"><p class="font-bold text-xs">${a.clienteNome}</p><span class="text-[10px] font-bold">${a.status}</span></div>
                 <p class="text-[11px]">${a.servico} (${a.hora}–${a.horaFim || somarMinutosHora(a.hora, a.duracaoMin || 30)})</p>
