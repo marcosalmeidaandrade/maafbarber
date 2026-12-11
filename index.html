@@ -281,7 +281,7 @@
       </div>
     </section>
 
-    <!-- AGENDA (GRADE MULTI-PROFISSIONAL + ATENDIMENTO SEM AGENDAMENTO + INICIAR/FINALIZAR) -->
+    <!-- AGENDA -->
     <section id="tab-agenda" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-3 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-4">
@@ -321,7 +321,6 @@
           </div>
         </div>
 
-        <!-- Painel Retrátil: Configurar Horários / Almoço / Intervalo -->
         <div id="boxConfigGrade" class="hidden surface-soft rounded-2xl p-3 sm:p-4 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-sm">Configurar Horários, Almoço e Intervalo do Profissional</h3>
@@ -367,7 +366,6 @@
           </div>
         </div>
 
-        <!-- Grade Principal Estilo Matriz -->
         <div style="-webkit-overflow-scrolling: touch;" class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
           <div id="agendaGradeMatriz" class="min-w-[820px]"></div>
         </div>
@@ -466,7 +464,7 @@
       </div>
     </section>
 
-    <!-- CLIENTES (COM PLANO CADASTRADO E PROFISSIONAL VINCULADO) -->
+    <!-- CLIENTES -->
     <section id="tab-clientes" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Clientes</h2>
@@ -647,7 +645,7 @@
       </div>
     </section>
 
-    <!-- VENDAS & PLANOS (COM GERENCIAR PLANOS E BOTÃO GRAVAR) -->
+    <!-- VENDAS & PLANOS -->
     <section id="tab-vendas" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -689,7 +687,7 @@
             <select id="vendaClienteId" class="w-full surface-soft rounded-xl px-3 py-2"></select>
           </div>
 
-          <div>
+          <div id="boxVendaProfissional">
             <label for="vendaProfId" class="block text-[var(--text-muted)] mb-1">Profissional (Comissão)</label>
             <select id="vendaProfId" class="w-full surface-soft rounded-xl px-3 py-2"></select>
           </div>
@@ -879,7 +877,7 @@
     </div>
   </div>
 
-  <!-- Modal Finalizar Atendimento (Descontar do Plano ou Pagamento à Vista) -->
+  <!-- Modal Finalizar Atendimento -->
   <div id="modalFinalizarAtendimento" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
     <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs my-auto">
       <div class="flex items-center justify-between">
@@ -972,7 +970,6 @@
           <select id="agProfId" required onchange="verificarDisponibilidadeProfissionalAgendamento()" class="w-full surface-soft rounded-xl px-3 py-2"></select>
         </div>
 
-        <!-- Alerta de Indisponibilidade e Sugestão de Profissionais Livres -->
         <div id="agAlertaDisponibilidade" class="hidden sm:col-span-2 rounded-xl p-3 bg-amber-500/15 border border-amber-500/40 space-y-1.5">
           <p id="agAlertaTexto" class="font-bold text-amber-700"></p>
           <div id="agSugestoesLivres" class="flex flex-wrap gap-1.5"></div>
@@ -1050,7 +1047,6 @@
           <input type="text" id="editCampo5" maxlength="6" oninput="marcarSenhaEditProfManual()" class="w-full surface-soft rounded-xl px-3 py-2 font-bold" />
         </div>
 
-        <!-- Vinculos de Cliente na Edição -->
         <div id="boxEditClienteVinculos" class="hidden space-y-3">
           <div>
             <label for="editClientePlanoId" class="block text-[var(--text-muted)] mb-1">Plano Mensal Vinculado</label>
@@ -1361,7 +1357,6 @@
       state.senhaEditProfManual = true;
     };
 
-    // Gerenciar Planos da Barbearia
     window.abrirModalGerenciarPlanos = function () {
       if (!state.autenticado) return exibirTelaLoginObrigatoria();
       renderPlanosModal();
@@ -1415,7 +1410,6 @@
       }).join("") : `<p class="text-[var(--text-muted)]">Nenhum plano cadastrado nesta unidade.</p>`;
     }
 
-    // Slots da grade do profissional (aceita intervalo = 0)
     function gerarSlotsGradeProfissional(grade) {
       const g = grade || { status: "aberta", inicio: "08:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 30, intervalo: 0 };
       const toMin = (hStr) => {
@@ -1496,7 +1490,6 @@
       document.getElementById("gradeIntervalo").value = g.intervalo ?? 0;
     };
 
-    // Verifica disponibilidade de um profissional em determinada data/hora e indica quem tem horário livre
     function checarProfissionalDisponivel(prof, dataSel, horaSel) {
       const g = prof.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00" };
       if (g.status === "fechada") return { livre: false, motivo: "Agenda fechada" };
@@ -1702,7 +1695,6 @@
       showToast(statusAg === "Em atendimento" ? "Atendimento iniciado na agenda!" : "Agendamento criado com sucesso!");
     };
 
-    // Iniciar e Finalizar Serviço na Agenda
     window.iniciarServicoAgenda = async function (agId) {
       if (!state.empresaId || state.role === "cliente") return;
       const ag = state.agendamentos.find((a) => a.id === agId);
@@ -1781,7 +1773,6 @@
           formaEncerramento: "Desconto Plano Mensal"
         });
 
-        // Gera comissão proporcional sobre o valor unitário do ciclo do plano
         const planoCli = cli?.planoId ? state.planos.find((pl) => pl.id === cli.planoId) : null;
         const valorCiclo = planoCli && planoCli.ciclos > 0
           ? Number((Number(planoCli.valor || 0) / Number(planoCli.ciclos)).toFixed(2))
@@ -2003,7 +1994,6 @@
       matrizEl.innerHTML = headerHtml + linhasHtml;
     }
 
-    // Financeiro: Criar, Baixar e Excluir Baixa com Auditoria
     window.criarLancamentoFinanceiro = async function (e) {
       e.preventDefault();
       if (!state.empresaId) return;
@@ -2091,7 +2081,6 @@
       showToast("Baixa excluída com sucesso!", "warning");
     };
 
-    // BI
     window.navegarDataBI = function (deltaDias) {
       const inp = document.getElementById("biDataRef");
       if (!inp) return;
@@ -2240,7 +2229,6 @@
       }
     }
 
-    // Editar / Inativar / Excluir Cadastros (incluindo Planos e Vínculos do Cliente)
     window.abrirModalEditar = function (tipo, id) {
       document.getElementById("boxEditClienteVinculos").classList.add("hidden");
       document.getElementById("boxEditCampo3").classList.remove("hidden");
@@ -3493,11 +3481,11 @@
       showToast("Nota Fiscal lançada, estoque atualizado e financeiro gerado!");
     };
 
-    // Vendas & Planos (com botão GRAVAR)
     window.toggleVendaCampos = function () {
       const isPlano = document.getElementById("vendaTipo").value === "plano";
       document.getElementById("boxVendaProduto").classList.toggle("hidden", isPlano);
       document.getElementById("boxVendaPlano").classList.toggle("hidden", !isPlano);
+      document.getElementById("boxVendaProfissional")?.classList.toggle("hidden", isPlano);
       if (isPlano) onVendaPlanoChange();
       else onVendaProdutoChange();
     };
@@ -3524,7 +3512,7 @@
       const { db, doc, updateDoc, collection, addDoc } = window.MAAF_ENV;
       const tipo = document.getElementById("vendaTipo").value;
       const cli = state.clientes.find((c) => c.id === document.getElementById("vendaClienteId").value);
-      const prof = state.profissionais.find((p) => p.id === document.getElementById("vendaProfId").value);
+      const prof = tipo === "produto" ? state.profissionais.find((p) => p.id === document.getElementById("vendaProfId").value) : null;
       const qtd = Number(document.getElementById("vendaQtd").value || 1);
       const unit = Number(document.getElementById("vendaValorUnit").value || 0);
       const hoje = new Date().toISOString().slice(0, 10);
@@ -3604,7 +3592,6 @@
       const profsAtivos = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
       const prodsAtivos = state.produtos.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
 
-      // Selects de Planos (Cadastro de Cliente e Vendas)
       const cliPlanoSel = document.getElementById("cliPlanoId");
       if (cliPlanoSel) {
         const prev = cliPlanoSel.value;
@@ -3621,7 +3608,6 @@
         if (prev && planosAtivos.some((pl) => pl.id === prev)) vendaPlanoSel.value = prev;
       }
 
-      // Selects de Profissionais
       const profOpts = profsAtivos.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("");
       const agProfCfg = document.getElementById("agendaProfSelect");
       const comProf = document.getElementById("comFiltroProf");
@@ -3640,7 +3626,6 @@
         if (prev && profsAtivos.some((p) => p.id === prev)) cliProfSel.value = prev;
       }
 
-      // Select de Cliente em Vendas
       const vendaCliSel = document.getElementById("vendaClienteId");
       if (vendaCliSel) {
         const prev = vendaCliSel.value;
@@ -3648,7 +3633,6 @@
         if (prev && clientesAtivos.some((c) => c.id === prev)) vendaCliSel.value = prev;
       }
 
-      // Cards de Clientes
       const cliGrid = document.getElementById("clientesGrid");
       if (cliGrid) {
         cliGrid.innerHTML = state.clientes.filter((c) => c.empresaId === state.empresaId).map((c) => {
@@ -3659,13 +3643,13 @@
           const nomeProf = profObj?.nome || c.profissionalNome || "";
           return `
             <div class="surface-soft rounded-2xl p-3 space-y-2 ${isAtivo ? "" : "opacity-60"}">
-              <div class="flex items-center gap-3">
+              <div class="flex items-start gap-3">
                 <img src="${c.fotoUrl || "./logo.png"}" alt="Foto de ${c.nome}" onclick="toggleZoom(this)" class="zoomable-photo w-12 h-12 rounded-xl object-cover shrink-0" />
-                <div class="min-w-0">
-                  <p class="font-bold truncate">${c.nome} ${!isAtivo ? '<span class="text-rose-500">(Inativo)</span>' : ""}</p>
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <p class="font-bold break-words">${c.nome} ${!isAtivo ? '<span class="text-rose-500">(Inativo)</span>' : ""}</p>
                   <p class="text-[var(--text-muted)]">WA: ${c.whatsapp || "-"}</p>
-                  ${nomePlano ? `<p class="text-amber-500 font-semibold truncate">Plano: ${nomePlano} (${c.planoCiclosRestantes ?? 0} rest.)</p>` : ""}
-                  ${nomeProf ? `<p class="text-sky-600 truncate">Profissional: ${nomeProf}</p>` : ""}
+                  ${nomePlano ? `<p class="text-amber-600 font-semibold break-words whitespace-normal leading-snug">Plano: ${nomePlano} (${c.planoCiclosRestantes ?? 0} rest.)</p>` : ""}
+                  ${nomeProf ? `<p class="text-sky-600 break-words whitespace-normal">Profissional: ${nomeProf}</p>` : ""}
                 </div>
               </div>
               ${botoesAcaoCard("cliente", c.id, isAtivo)}
