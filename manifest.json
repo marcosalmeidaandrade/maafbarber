@@ -1,0 +1,24 @@
+{
+  "name": "MAAF BARBER — Gestão para Barbearias",
+  "short_name": "MAAF BARBER",
+  "description": "Sistema multiempresa para barbearias: agenda, comissões, planos mensais, estoque, NF, vendas, financeiro e B.I.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#d97706",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
