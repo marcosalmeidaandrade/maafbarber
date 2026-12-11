@@ -2394,13 +2394,307 @@
         if (cli) await updateDoc(doc(db, "clientes", cli.id), { planoId: pl.id, planoNome: pl.nome, planoCiclosRestantes: (cli.planoId === pl.id ? Number(cli.planoCiclosRestantes || 0) : 0) + cic, planoVencimento: calcularDataMaisDias(30) });
       }
       await addDoc(collection(db, "lancamentos"), { empresaId: state.empresaId, tipo: "entrada", descricao: desc, valor: total, data: hoje, status: "pago" });
-      state.ultimoRecibo = { titulo: "RECIBO", cliente: cli?.nome || "Cliente", profissional: prof?.nome || "Equipe", descricao: desc, quantidade: qtd, data: hoje, valorTotal: total };
+      state.ultimoRecibo = { titulo: "RECIBO DE VENDA", cliente: cli?.nome || "Cliente Avulso", telefone: cli?.whatsapp || "", profissional: prof?.nome || "Equipe", descricao: desc, quantidade: qtd, data: hoje, valorTotal: total };
       e.target.reset(); toggleVendaCampos(); showToast("Venda gravada!");
     };
 
-    window.emitirUltimoReciboVendaPDF = async () => { if (!state.ultimoRecibo) return showToast("Sem recibo recente.", "warning"); const { jsPDF } = window.jspdf; const p = new jsPDF(); p.text(`${state.empresaAtual?.nome || "MAAF BARBER"} - ${state.ultimoRecibo.descricao} - ${fmtBRL(state.ultimoRecibo.valorTotal)}`, 15, 20); p.save(`recibo_${Date.now()}.pdf`); showToast("PDF gerado!"); };
-    window.emitirReciboAgendamentoPDF = async (id) => { const a = state.agendamentos.find((x) => x.id === id); if (!a) return; state.ultimoRecibo = { descricao: `${a.servico} (${a.clienteNome})`, valorTotal: a.valor }; emitirUltimoReciboVendaPDF(); };
-    window.gerarRelatorioFinanceiroPDF = async (modo) => { const { jsPDF } = window.jspdf; const p = new jsPDF(); p.text(`Relatório ${modo} - ${state.empresaAtual?.nome || "MAAF BARBER"}`, 15, 20); p.save(`relatorio_${modo}_${Date.now()}.pdf`); showToast("Relatório PDF gerado!"); };
+    async function carregarImagemBase64PDF(url) {
+      if (!url) return null;
+      try {
+        const res = await fetch(url, { mode: "cors" });
+        const blob = await res.blob();
+        return await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.onerror = () => resolve(null);
+          r.readAsDataURL(blob);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function gerarDocumentoPDFProfissional({
+      codigoDoc,
+      tituloDoc,
+      dataEmissao,
+      clienteNome,
+      clienteTelefone,
+      profissionalNome,
+      statusDoc,
+      itens,
+      observacoes,
+      subtotal,
+      total,
+      nomeArquivo
+    }) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 14;
+      const contentW = pageW - margin * 2;
+      const empNome = state.empresaAtual?.nome || "MAAF BARBER";
+      const empSub = `Unidade: ${state.empresaId || "Principal"} • MAAF SISTEMAS`;
+      const logoUrl = state.empresaAtual?.logoUrl || "./logo.png";
+      const logoBase64 = await carregarImagemBase64PDF(logoUrl);
+
+      // 1. Cabeçalho Corporativo (padrão CONECTA / MAAF)
+      doc.setFillColor(23, 37, 84); // #172554 azul marinho
+      doc.rect(0, 0, pageW, 32, "F");
+
+      let textStartX = margin;
+      if (logoBase64) {
+        try {
+          doc.setFillColor(255, 255, 255);
+          doc.roundedRect(margin, 5, 22, 22, 3, 3, "F");
+          doc.addImage(logoBase64, "PNG", margin + 1, 6, 20, 20);
+          textStartX = margin + 26;
+        } catch (_) {}
+      }
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(14);
+      doc.text(empNome, textStartX, 14);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text(empSub, textStartX, 20);
+      doc.text(tituloDoc || "RECIBO DE ATENDIMENTO / VENDA", textStartX, 25.5);
+
+      // Bloco direito do cabeçalho (Código e Emissão)
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(251, 191, 36); // âmbar destaque
+      doc.text(codigoDoc || `REC-${new Date().getFullYear()}`, pageW - margin, 13, { align: "right" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(255, 255, 255);
+      const dataBR = dataEmissao ? String(dataEmissao).split("-").reverse().join("/") : new Date().toLocaleDateString("pt-BR");
+      doc.text(`Emissão: ${dataBR}`, pageW - margin, 19.5, { align: "right" });
+      if (statusDoc) {
+        doc.text(`Status: ${statusDoc}`, pageW - margin, 25.5, { align: "right" });
+      }
+
+      // 2. Card de Informações do Cliente / Atendimento
+      let y = 38;
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(margin, y, contentW, 22, 2.5, 2.5, "FD");
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.text(`Cliente: ${clienteNome || "Cliente Avulso"}`, margin + 4, y + 6.5);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Telefone / WhatsApp: ${clienteTelefone || "Não informado"}`, margin + 4, y + 12.5);
+      doc.text(`Profissional / Equipe: ${profissionalNome || "Equipe"} | Status: ${statusDoc || "CONFIRMADO"}`, margin + 4, y + 18.5);
+
+      // 3. Tabela de Itens / Serviços (Descrição | Qtd | Valor Unit. | Subtotal)
+      y += 28;
+      const colDescW = contentW * 0.54;
+      const colQtdW = contentW * 0.10;
+      const colUnitW = contentW * 0.18;
+      const colSubW = contentW * 0.18;
+
+      const drawTableHeader = (posY) => {
+        doc.setFillColor(30, 58, 138); // #1e3a8a
+        doc.rect(margin, posY, contentW, 8.5, "F");
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.text("Descrição do Item / Serviço", margin + 3, posY + 5.7);
+        doc.text("Qtd", margin + colDescW + colQtdW / 2, posY + 5.7, { align: "center" });
+        doc.text("Valor Unit.", margin + colDescW + colQtdW + colUnitW - 3, posY + 5.7, { align: "right" });
+        doc.text("Subtotal", pageW - margin - 3, posY + 5.7, { align: "right" });
+        return posY + 8.5;
+      };
+
+      y = drawTableHeader(y);
+
+      const listaItens = Array.isArray(itens) && itens.length ? itens : [{ descricao: "Serviço / Venda", qtd: 1, valorUnit: total || 0, subtotal: total || 0 }];
+
+      listaItens.forEach((item, idx) => {
+        const descLines = doc.splitTextToSize(String(item.descricao || "-"), colDescW - 6);
+        const rowH = Math.max(8, descLines.length * 4.5 + 3.5);
+
+        if (y + rowH > pageH - 46) {
+          doc.addPage();
+          y = 18;
+          y = drawTableHeader(y);
+        }
+
+        if (idx % 2 === 1) {
+          doc.setFillColor(241, 245, 249);
+          doc.rect(margin, y, contentW, rowH, "F");
+        }
+        doc.setDrawColor(226, 232, 240);
+        doc.line(margin, y + rowH, pageW - margin, y + rowH);
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.text(descLines, margin + 3, y + 5.2);
+        doc.text(String(item.qtd ?? 1), margin + colDescW + colQtdW / 2, y + 5.2, { align: "center" });
+        doc.text(fmtBRL(item.valorUnit ?? 0), margin + colDescW + colQtdW + colUnitW - 3, y + 5.2, { align: "right" });
+        doc.setFont("helvetica", "bold");
+        doc.text(fmtBRL(item.subtotal ?? 0), pageW - margin - 3, y + 5.2, { align: "right" });
+
+        y += rowH;
+      });
+
+      // 4. Observações + Quadro de Totais (lado a lado, padrão orçamento)
+      y += 7;
+      if (y > pageH - 42) {
+        doc.addPage();
+        y = 20;
+      }
+
+      const obsW = contentW * 0.60;
+      const totX = margin + obsW + 4;
+      const totW = contentW - obsW - 4;
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(margin, y, obsW, 24, 2, 2, "FD");
+      doc.setTextColor(30, 58, 138);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(8.5);
+      doc.text("Observações e Condições:", margin + 3.5, y + 5.5);
+      doc.setTextColor(71, 85, 105);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      const obsTexto = observacoes || "Obrigado pela preferência! Documento emitido eletronicamente pelo sistema MAAF BARBER.";
+      doc.text(doc.splitTextToSize(obsTexto, obsW - 7), margin + 3.5, y + 11);
+
+      // Bloco de Totais à direita
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(totX, y, totW, 24, 2, 2, "FD");
+
+      doc.setTextColor(71, 85, 105);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text("Subtotal:", totX + 4, y + 8);
+      doc.text(fmtBRL(subtotal ?? total ?? 0), pageW - margin - 4, y + 8, { align: "right" });
+
+      doc.setFillColor(23, 37, 84);
+      doc.roundedRect(totX + 2, y + 12, totW - 4, 10, 1.5, 1.5, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text("Total:", totX + 5, y + 18.5);
+      doc.text(fmtBRL(total ?? 0), pageW - margin - 5, y + 18.5, { align: "right" });
+
+      // 5. Rodapé em todas as páginas
+      const totalPages = doc.internal.getNumberOfPages();
+      const agora = new Date();
+      const stamp = `${agora.toLocaleDateString("pt-BR")} ${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}hs`;
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setDrawColor(203, 213, 225);
+        doc.line(margin, pageH - 14, pageW - margin, pageH - 14);
+        doc.setTextColor(100, 116, 139);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.5);
+        doc.text(`${empNome} • MAAF BARBER`, margin, pageH - 8.5);
+        doc.text(`Documento gerado em ${stamp} • Pág. ${i}/${totalPages}`, pageW - margin, pageH - 8.5, { align: "right" });
+      }
+
+      doc.save(nomeArquivo || `recibo_${Date.now()}.pdf`);
+    }
+
+    window.emitirUltimoReciboVendaPDF = async () => {
+      if (!state.ultimoRecibo) return showToast("Sem recibo recente.", "warning");
+      const r = state.ultimoRecibo;
+      const qtd = Math.max(1, Number(r.quantidade || 1));
+      const total = Number(r.valorTotal || 0);
+      const unit = Number((total / qtd).toFixed(2));
+      const slugCli = String(r.cliente || "cliente").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const cod = `REC-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+      await gerarDocumentoPDFProfissional({
+        codigoDoc: cod,
+        tituloDoc: r.titulo || "RECIBO DE VENDA / PLANO",
+        dataEmissao: r.data || new Date().toISOString().slice(0, 10),
+        clienteNome: r.cliente || "Cliente Avulso",
+        clienteTelefone: r.telefone || "",
+        profissionalNome: r.profissional || "Equipe",
+        statusDoc: "PAGO",
+        itens: [{ descricao: r.descricao || "Venda", qtd, valorUnit: unit, subtotal: total }],
+        observacoes: "Pagamento confirmado. Agradecemos pela confiança!",
+        subtotal: total,
+        total,
+        nomeArquivo: `recibo_${cod}_${slugCli}.pdf`
+      });
+      showToast("Recibo PDF gerado!");
+    };
+
+    window.emitirReciboAgendamentoPDF = async (id) => {
+      const a = state.agendamentos.find((x) => x.id === id);
+      if (!a) return;
+      const val = Number(a.valor || 0);
+      const slugCli = String(a.clienteNome || "cliente").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const cod = `ATD-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+      const obs = a.formaEncerramento
+        ? `Forma de encerramento: ${a.formaEncerramento}. Horário: ${a.hora}–${a.horaFim || somarMinutosHora(a.hora, a.duracaoMin || 30)}.`
+        : `Agendamento para ${a.data.split("-").reverse().join("/")} às ${a.hora}.`;
+      await gerarDocumentoPDFProfissional({
+        codigoDoc: cod,
+        tituloDoc: "COMPROVANTE DE ATENDIMENTO",
+        dataEmissao: a.data || new Date().toISOString().slice(0, 10),
+        clienteNome: a.clienteNome || "Cliente",
+        clienteTelefone: a.clienteWhatsapp || "",
+        profissionalNome: a.profissionalNome || "Profissional",
+        statusDoc: String(a.status || "Confirmado").toUpperCase(),
+        itens: [{ descricao: `${a.servico} (${a.hora}–${a.horaFim || somarMinutosHora(a.hora, a.duracaoMin || 30)})`, qtd: 1, valorUnit: val, subtotal: val }],
+        observacoes: obs,
+        subtotal: val,
+        total: val,
+        nomeArquivo: `recibo_${cod}_${slugCli}.pdf`
+      });
+      showToast("Recibo de atendimento PDF gerado!");
+    };
+
+    window.gerarRelatorioFinanceiroPDF = async (modo) => {
+      const lista = modo === "caixa"
+        ? state.lancamentos.filter((l) => l.empresaId === state.empresaId && l.status === "pago")
+        : state.lancamentos.filter((l) => l.empresaId === state.empresaId);
+      const itens = lista.map((l) => {
+        const sinal = l.tipo === "entrada" ? 1 : -1;
+        const val = Number(l.valor || 0) * sinal;
+        return {
+          descricao: `[${l.data || "-"}] ${l.descricao} (${l.status || "-"})`,
+          qtd: 1,
+          valorUnit: val,
+          subtotal: val
+        };
+      });
+      const totalEnt = lista.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const totalSai = lista.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const saldo = totalEnt - totalSai;
+      const cod = `FIN-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+      await gerarDocumentoPDFProfissional({
+        codigoDoc: cod,
+        tituloDoc: modo === "caixa" ? "RELATÓRIO DE CAIXA DIÁRIO" : "RELATÓRIO FINANCEIRO GERAL",
+        dataEmissao: new Date().toISOString().slice(0, 10),
+        clienteNome: state.empresaAtual?.nome || "MAAF BARBER",
+        clienteTelefone: `Total de registros: ${lista.length}`,
+        profissionalNome: state.usuarioAtivo?.nome || state.role || "Gestor",
+        statusDoc: modo === "caixa" ? "CAIXA" : "GERAL",
+        itens: itens.length ? itens : [{ descricao: "Nenhum lançamento encontrado no período.", qtd: 1, valorUnit: 0, subtotal: 0 }],
+        observacoes: `Entradas: ${fmtBRL(totalEnt)} | Saídas: ${fmtBRL(totalSai)} | Saldo Líquido: ${fmtBRL(saldo)}`,
+        subtotal: totalEnt,
+        total: saldo,
+        nomeArquivo: `relatorio_${modo}_${cod}.pdf`
+      });
+      showToast("Relatório PDF gerado!");
+    };
     window.salvarTemplatesWhatsApp = async () => { await window.MAAF_ENV.setDoc(window.MAAF_ENV.doc(window.MAAF_ENV.db, "empresas", state.empresaId), { templates: { lembrete: document.getElementById("tplLembreteAgenda").value, venda: document.getElementById("tplConfirmacaoVenda").value } }, { merge: true }); showToast("Modelos salvos!"); };
 
     function renderSelectsAndCards() {
