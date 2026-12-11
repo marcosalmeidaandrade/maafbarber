@@ -2,8 +2,10 @@
 <html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MAAF BARBER — MAAF SISTEMAS</title>
+  <link id="faviconLink" rel="icon" type="image/png" href="./logo.png" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="./logo.png" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#d97706" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -60,6 +62,14 @@
       background: var(--bg-main);
       color: var(--text-main);
       font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+    button, select, input, textarea {
+      font-size: 14px;
+    }
+    @media (max-width: 640px) {
+      button, select, input {
+        min-height: 42px;
+      }
     }
     .surface-card {
       background: var(--bg-card);
@@ -139,65 +149,65 @@
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Toast de Confirmação / Feedback no Canto Superior Direito -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-3 right-3 z-[70] flex flex-col gap-2 max-w-[92vw] sm:max-w-sm w-full pointer-events-none"></div>
 
   <!-- Banner de Alerta de Conexão Firebase -->
   <div id="firebaseOfflineBanner" class="hidden bg-rose-600 text-white text-xs font-semibold px-4 py-2 text-center">
     Conexão com o banco Firebase indisponível no momento. A aplicação opera exclusivamente online com o Firebase.
   </div>
 
-  <!-- Topbar -->
-  <header class="sticky top-0 z-30 surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <img id="headerCompanyLogo" src="./logo.png" alt="Logo da Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-11 h-11 rounded-xl object-cover surface-soft" />
-      <div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <span id="activeEmpresaNome" class="font-bold text-base tracking-tight">MAAF BARBER</span>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-semibold">MAAF SISTEMAS</span>
-          <span id="firebaseStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold">
-            ● Conectado ao Firebase (maafbarber)
+  <!-- Topbar Sempre Visível (PC e Smartphone) -->
+  <header class="sticky top-0 z-30 surface-card px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img id="headerCompanyLogo" src="./logo.png" alt="Logo da Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover surface-soft shrink-0" />
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span id="activeEmpresaNome" class="font-bold text-sm sm:text-base tracking-tight truncate">MAAF BARBER</span>
+          <span class="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-semibold">MAAF SISTEMAS</span>
+          <span id="firebaseStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold">
+            ● Firebase (maafbarber)
           </span>
         </div>
-        <p id="activeEmpresaSub" class="text-xs text-[var(--text-muted)]">Acesso bloqueado até autenticação</p>
+        <p id="activeEmpresaSub" class="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">Acesso bloqueado até autenticação</p>
       </div>
     </div>
 
-    <div class="flex items-end gap-2 flex-wrap">
-      <div id="boxTopEmpresaSelector" class="hidden">
+    <div class="flex items-end gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-end">
+      <div id="boxTopEmpresaSelector" class="hidden flex-1 sm:flex-initial min-w-[140px]">
         <label for="empresaSelector" class="block text-[10px] text-[var(--text-muted)] mb-0.5">Unidade Ativa</label>
-        <select id="empresaSelector" onchange="switchEmpresaContext(this.value)" class="surface-soft rounded-xl px-3 py-2 text-xs font-medium"></select>
+        <select id="empresaSelector" onchange="switchEmpresaContext(this.value)" class="w-full surface-soft rounded-xl px-2.5 py-1.5 text-xs font-medium"></select>
       </div>
-      <button type="button" onclick="toggleTheme()" class="surface-soft rounded-xl px-3.5 py-2 text-xs font-semibold">
-        Tema Claro/Escuro
+      <button type="button" onclick="toggleTheme()" class="surface-soft rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap">
+        Tema
       </button>
-      <button id="btnTopLogout" type="button" onclick="abrirTelaLogout()" class="hidden btn-grad-rose rounded-xl px-3.5 py-2 text-xs font-semibold shadow">
+      <button id="btnTopLogout" type="button" onclick="abrirTelaLogout()" class="hidden btn-grad-rose rounded-xl px-3.5 py-2 text-xs font-bold shadow whitespace-nowrap">
         Sair / Logout
       </button>
     </div>
   </header>
 
   <!-- Navigation (Oculta antes do login) -->
-  <nav id="mainNav" class="hidden surface-card border-t-0 px-3 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
-    <button data-tab="bi" onclick="setTab('bi')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">B.I. &amp; Painel</button>
-    <button data-tab="agenda" onclick="setTab('agenda')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Agenda</button>
-    <button data-tab="comissoes" onclick="setTab('comissoes')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Comissões</button>
-    <button data-tab="caixa" onclick="setTab('caixa')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Caixa</button>
-    <button data-tab="financeiro" onclick="setTab('financeiro')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Financeiro</button>
-    <button data-tab="planocontas" onclick="setTab('planocontas')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Plano de Contas</button>
-    <button data-tab="clientes" onclick="setTab('clientes')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Clientes</button>
-    <button data-tab="fornecedores" onclick="setTab('fornecedores')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Fornecedores</button>
-    <button data-tab="profissionais" onclick="setTab('profissionais')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Profissionais</button>
-    <button data-tab="estoque" onclick="setTab('estoque')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Estoque &amp; NF</button>
-    <button data-tab="vendas" onclick="setTab('vendas')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Vendas &amp; Planos</button>
-    <button data-tab="whatsapp" onclick="setTab('whatsapp')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">WhatsApp</button>
-    <button data-tab="master" onclick="setTab('master')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap text-amber-500">Master / Empresa</button>
+  <nav id="mainNav" style="-webkit-overflow-scrolling: touch;" class="hidden surface-card border-t-0 px-2.5 sm:px-3 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
+    <button data-tab="bi" onclick="setTab('bi')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">B.I. &amp; Painel</button>
+    <button data-tab="agenda" onclick="setTab('agenda')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Agenda</button>
+    <button data-tab="comissoes" onclick="setTab('comissoes')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Comissões</button>
+    <button data-tab="caixa" onclick="setTab('caixa')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Caixa</button>
+    <button data-tab="financeiro" onclick="setTab('financeiro')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Financeiro</button>
+    <button data-tab="planocontas" onclick="setTab('planocontas')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Plano de Contas</button>
+    <button data-tab="clientes" onclick="setTab('clientes')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Clientes</button>
+    <button data-tab="fornecedores" onclick="setTab('fornecedores')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Fornecedores</button>
+    <button data-tab="profissionais" onclick="setTab('profissionais')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Profissionais</button>
+    <button data-tab="estoque" onclick="setTab('estoque')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Estoque &amp; NF</button>
+    <button data-tab="vendas" onclick="setTab('vendas')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Vendas &amp; Planos</button>
+    <button data-tab="whatsapp" onclick="setTab('whatsapp')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">WhatsApp</button>
+    <button data-tab="master" onclick="setTab('master')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap text-amber-500">Master / Empresa</button>
   </nav>
 
   <!-- Main Content (Oculto antes do login) -->
-  <main id="appContent" class="hidden flex-1 p-4 max-w-7xl w-full mx-auto space-y-6">
+  <main id="appContent" class="hidden flex-1 p-3 sm:p-4 max-w-7xl w-full mx-auto space-y-6">
     <!-- B.I. -->
     <section id="tab-bi" class="tab-panel space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="surface-card rounded-2xl p-4">
           <p class="text-xs text-[var(--text-muted)]">Faturamento do Mês</p>
           <p id="kpiFaturamento" class="text-2xl font-bold mt-1 text-emerald-500">R$ 0,00</p>
@@ -230,12 +240,12 @@
 
     <!-- AGENDA (GRADE MULTI-PROFISSIONAL) -->
     <section id="tab-agenda" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-4">
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-lg sm:text-xl font-bold tracking-tight mr-2">Agenda da Barbearia</h2>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <h2 class="text-base sm:text-xl font-bold tracking-tight mr-1">Agenda da Barbearia</h2>
 
-            <button type="button" onclick="navegarDataAgenda(-1)" title="Dia anterior" aria-label="Dia anterior" class="surface-soft hover:opacity-80 rounded-xl w-9 h-9 flex items-center justify-center font-bold text-sm">
+            <button type="button" onclick="navegarDataAgenda(-1)" title="Dia anterior" aria-label="Dia anterior" class="surface-soft hover:opacity-80 rounded-xl w-10 h-10 flex items-center justify-center font-bold text-sm">
               &lt;
             </button>
 
@@ -245,7 +255,7 @@
               <input type="date" id="agendaData" onchange="renderAgenda()" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer" />
             </div>
 
-            <button type="button" onclick="navegarDataAgenda(1)" title="Próximo dia" aria-label="Próximo dia" class="surface-soft hover:opacity-80 rounded-xl w-9 h-9 flex items-center justify-center font-bold text-sm">
+            <button type="button" onclick="navegarDataAgenda(1)" title="Próximo dia" aria-label="Próximo dia" class="surface-soft hover:opacity-80 rounded-xl w-10 h-10 flex items-center justify-center font-bold text-sm">
               &gt;
             </button>
 
@@ -254,28 +264,28 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2 flex-wrap">
-            <button id="btnToggleConfigGrade" type="button" onclick="alternarPainelConfigGrade()" class="surface-soft hover:opacity-80 rounded-xl px-4 py-2 text-xs font-bold flex items-center gap-1.5">
+          <div class="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end">
+            <button id="btnToggleConfigGrade" type="button" onclick="alternarPainelConfigGrade()" class="flex-1 sm:flex-initial surface-soft hover:opacity-80 rounded-xl px-3.5 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5">
               <span>🕒</span>
               <span>Configurar horários</span>
             </button>
-            <button id="btnAbrirModalAgendar" type="button" onclick="abrirModalNovoAgendamento()" class="btn-grad-amber rounded-xl px-4 py-2 text-xs font-bold shadow">
+            <button id="btnAbrirModalAgendar" type="button" onclick="abrirModalNovoAgendamento()" class="flex-1 sm:flex-initial btn-grad-amber rounded-xl px-4 py-2.5 text-xs font-bold shadow">
               + Agendar
             </button>
           </div>
         </div>
 
         <!-- Painel Retrátil: Configurar Horários / Almoço / Intervalo por Barbeiro -->
-        <div id="boxConfigGrade" class="hidden surface-soft rounded-2xl p-4 space-y-3 text-xs">
+        <div id="boxConfigGrade" class="hidden surface-soft rounded-2xl p-3 sm:p-4 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-sm">Configurar Horários, Almoço e Intervalo do Profissional</h3>
-            <div class="min-w-[200px]">
+            <div class="w-full sm:w-auto min-w-[200px]">
               <label for="agendaProfSelect" class="block text-[11px] text-[var(--text-muted)] mb-1">Profissional para Configurar</label>
               <select id="agendaProfSelect" onchange="carregarGradeNoFormulario()" class="w-full surface-card rounded-xl px-3 py-2 font-semibold"></select>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 items-end">
             <div>
               <label for="gradeStatus" class="block text-[var(--text-muted)] mb-1">Status da Agenda</label>
               <select id="gradeStatus" class="w-full surface-card rounded-xl px-2.5 py-2">
@@ -293,26 +303,26 @@
             </div>
             <div>
               <label class="block text-[var(--text-muted)] mb-1">Almoço (Início - Fim)</label>
-              <div class="flex gap-1">
-                <input type="time" id="gradeAlmocoIni" aria-label="Início do Almoço" value="12:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
-                <input type="time" id="gradeAlmocoFim" aria-label="Fim do Almoço" value="13:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
+              <div class="flex gap-1.5">
+                <input type="time" id="gradeAlmocoIni" aria-label="Início do Almoço" value="12:00" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+                <input type="time" id="gradeAlmocoFim" aria-label="Fim do Almoço" value="13:00" class="w-1/2 surface-card rounded-xl px-2 py-2" />
               </div>
             </div>
             <div>
               <label class="block text-[var(--text-muted)] mb-1">Corte (min) + Intervalo</label>
-              <div class="flex gap-1">
+              <div class="flex gap-1.5">
                 <input type="number" id="gradeDuracao" aria-label="Duração padrão do corte em minutos" value="40" min="10" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
                 <input type="number" id="gradeIntervalo" aria-label="Intervalo entre cortes em minutos" value="10" min="0" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
               </div>
             </div>
-            <button type="button" onclick="salvarGradeBarbeiro()" class="btn-grad-emerald rounded-xl px-3 py-2.5 font-bold">
+            <button type="button" onclick="salvarGradeBarbeiro()" class="w-full btn-grad-emerald rounded-xl px-3 py-2.5 font-bold">
               Salvar Grade
             </button>
           </div>
         </div>
 
         <!-- Grade Principal Estilo Matriz -->
-        <div class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
+        <div style="-webkit-overflow-scrolling: touch;" class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
           <div id="agendaGradeMatriz" class="min-w-[780px]"></div>
         </div>
       </div>
@@ -320,18 +330,18 @@
 
     <!-- COMISSOES -->
     <section id="tab-comissoes" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold">Comissões de Serviços e Produtos</h2>
             <p class="text-xs text-[var(--text-muted)]">Filtre por status, período ou profissional, veja o resumo diário e dê baixa com integração ao Caixa e Financeiro.</p>
           </div>
-          <button id="btnPagarComissao" type="button" onclick="abrirModalPagamentoComissao()" class="btn-grad-emerald rounded-xl px-4 py-2.5 text-xs font-bold shadow">
+          <button id="btnPagarComissao" type="button" onclick="abrirModalPagamentoComissao()" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2.5 text-xs font-bold shadow">
             Pagar Comissão
           </button>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 items-end text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end text-xs">
           <div>
             <label for="comFiltroStatus" class="block text-[var(--text-muted)] mb-1">Status da Comissão</label>
             <select id="comFiltroStatus" onchange="renderComissoes()" class="w-full surface-soft rounded-xl px-3 py-2">
@@ -356,7 +366,7 @@
           </div>
           <div>
             <span class="block text-[var(--text-muted)] mb-1">Total Selecionado</span>
-            <div class="surface-soft rounded-xl px-3 py-2 flex items-center justify-between">
+            <div class="surface-soft rounded-xl px-3 py-2 flex items-center justify-between min-h-[42px]">
               <span>Selecionadas:</span>
               <strong id="comTotalSelecionado" class="text-emerald-500">R$ 0,00</strong>
             </div>
@@ -365,8 +375,8 @@
 
         <div id="comResumoDiario" class="flex flex-wrap gap-2 text-xs"></div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left border-collapse">
+        <div style="-webkit-overflow-scrolling: touch;" class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse min-w-[650px]">
             <thead>
               <tr class="border-b border-[var(--border-color)] text-[var(--text-muted)]">
                 <th class="py-2 px-2"><input type="checkbox" id="comSelectAll" aria-label="Selecionar todas as comissões a pagar" onchange="toggleSelectAllComissoes(this.checked)" /></th>
@@ -387,7 +397,7 @@
 
     <!-- PLANO DE CONTAS -->
     <section id="tab-planocontas" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Plano de Contas (2 Níveis)</h2>
         <p class="text-xs text-[var(--text-muted)]">Nível 1: 1. RECEITAS e 2. DESPESAS. Contas já utilizadas em lançamentos pagos não podem ser excluídas, apenas inativadas.</p>
 
@@ -403,7 +413,7 @@
             <label for="pcNome" class="block text-[var(--text-muted)] mb-1">Nível 2 (Nome da Conta)</label>
             <input type="text" id="pcNome" placeholder="Ex.: Cortes Avulsos, Planos Mensais, Aluguel, Produtos Barbearia..." required class="w-full surface-soft rounded-xl px-3 py-2" />
           </div>
-          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Conta</button>
+          <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Conta</button>
         </form>
 
         <div id="planoContasLista" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"></div>
@@ -412,7 +422,7 @@
 
     <!-- CLIENTES -->
     <section id="tab-clientes" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Clientes</h2>
         <form onsubmit="salvarCliente(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs items-end">
           <div>
@@ -429,14 +439,14 @@
           </div>
           <div>
             <label for="cliFotoFile" class="block text-[var(--text-muted)] mb-1">Foto (Câmera / WhatsApp)</label>
-            <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2">
+            <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-[42px]">
               <span id="cliFotoLabel" class="truncate">Selecionar imagem</span>
               <input type="file" id="cliFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'cliFotoUrl', 'cliFotoLabel')" />
               <span class="text-amber-500 font-semibold">Upload</span>
             </label>
             <input type="hidden" id="cliFotoUrl" />
           </div>
-          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Cadastrar Cliente</button>
+          <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Cadastrar Cliente</button>
         </form>
 
         <h3 class="font-bold text-sm pt-2">Clientes Cadastrados</h3>
@@ -446,7 +456,7 @@
 
     <!-- FORNECEDORES -->
     <section id="tab-fornecedores" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Fornecedores</h2>
         <form onsubmit="salvarFornecedor(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
           <div>
@@ -461,7 +471,7 @@
             <label for="forWhatsapp" class="block text-[var(--text-muted)] mb-1">Telefone / WhatsApp</label>
             <input type="tel" id="forWhatsapp" placeholder="DDD + número" class="w-full surface-soft rounded-xl px-3 py-2" />
           </div>
-          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Fornecedor</button>
+          <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Fornecedor</button>
         </form>
 
         <h3 class="font-bold text-sm pt-2">Fornecedores Cadastrados</h3>
@@ -471,7 +481,7 @@
 
     <!-- PROFISSIONAIS -->
     <section id="tab-profissionais" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Profissionais / Barbeiros</h2>
         <form onsubmit="salvarProfissional(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 text-xs items-end">
           <div>
@@ -496,14 +506,14 @@
           </div>
           <div>
             <label for="profFotoFile" class="block text-[var(--text-muted)] mb-1">Foto do Perfil</label>
-            <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2">
+            <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-[42px]">
               <span id="profFotoLabel" class="truncate">Selecionar foto</span>
               <input type="file" id="profFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'profFotoUrl', 'profFotoLabel')" />
               <span class="text-amber-500 font-semibold">Upload</span>
             </label>
             <input type="hidden" id="profFotoUrl" />
           </div>
-          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Profissional</button>
+          <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Profissional</button>
         </form>
 
         <h3 class="font-bold text-sm pt-2">Profissionais Cadastrados</h3>
@@ -513,7 +523,7 @@
 
     <!-- ESTOQUE & NF -->
     <section id="tab-estoque" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Cadastro de Produtos &amp; Entrada de Nota Fiscal</h2>
         <form onsubmit="salvarProduto(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
           <div class="lg:col-span-2">
@@ -530,14 +540,14 @@
           </div>
           <div>
             <label for="prodFotoFile" class="block text-[var(--text-muted)] mb-1">Foto do Produto</label>
-            <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2">
+            <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-[42px]">
               <span id="prodFotoLabel" class="truncate">Selecionar foto</span>
               <input type="file" id="prodFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'prodFotoUrl', 'prodFotoLabel')" />
               <span class="text-amber-500 font-semibold">Upload</span>
             </label>
             <input type="hidden" id="prodFotoUrl" />
           </div>
-          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Cadastrar Produto</button>
+          <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Cadastrar Produto</button>
         </form>
 
         <hr class="border-[var(--border-color)]" />
@@ -570,11 +580,11 @@
               <option value="6">A Prazo — 6x</option>
             </select>
           </div>
-          <button type="button" onclick="gerarPreviaParcelasNF()" class="btn-grad-sky rounded-xl px-3 py-2.5 font-semibold">Gerar Parcelas</button>
+          <button type="button" onclick="gerarPreviaParcelasNF()" class="w-full btn-grad-sky rounded-xl px-3 py-2.5 font-semibold">Gerar Parcelas</button>
         </div>
 
         <div id="nfParcelasContainer" class="space-y-2 text-xs"></div>
-        <button type="button" onclick="confirmarEntradaNF()" class="btn-grad-emerald rounded-xl px-4 py-2.5 text-xs font-bold">
+        <button type="button" onclick="confirmarEntradaNF()" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2.5 text-xs font-bold">
           Confirmar Entrada da NF, Atualizar Estoque e Gerar Financeiro
         </button>
 
@@ -585,10 +595,10 @@
 
     <!-- VENDAS & PLANOS -->
     <section id="tab-vendas" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-bold">Vendas de Produtos e Planos Mensais</h2>
-          <button type="button" onclick="emitirUltimoReciboVendaPDF()" class="btn-grad-sky rounded-xl px-3.5 py-2 text-xs font-semibold">
+          <button type="button" onclick="emitirUltimoReciboVendaPDF()" class="w-full sm:w-auto btn-grad-sky rounded-xl px-3.5 py-2 text-xs font-semibold">
             Gerar Último Recibo PDF
           </button>
         </div>
@@ -620,17 +630,17 @@
             <label for="vendaValorUnit" class="block text-[var(--text-muted)] mb-1">Valor Unitário (R$)</label>
             <input type="number" id="vendaValorUnit" step="0.01" min="0" placeholder="0,00" class="w-full surface-soft rounded-xl px-3 py-2" />
           </div>
-          <button type="submit" class="btn-grad-emerald rounded-xl px-4 py-2.5 font-semibold">Finalizar Venda</button>
+          <button type="submit" class="w-full btn-grad-emerald rounded-xl px-4 py-2.5 font-semibold">Finalizar Venda</button>
         </form>
       </div>
     </section>
 
     <!-- CAIXA & FINANCEIRO -->
     <section id="tab-caixa" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-3">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-bold">Caixa Diário</h2>
-          <button type="button" onclick="gerarRelatorioFinanceiroPDF('caixa')" class="btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
+          <button type="button" onclick="gerarRelatorioFinanceiroPDF('caixa')" class="w-full sm:w-auto btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
             Relatório do Caixa em PDF
           </button>
         </div>
@@ -639,10 +649,10 @@
     </section>
 
     <section id="tab-financeiro" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-3">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-lg font-bold">Financeiro (Contas a Receber / Pagar / Baixas)</h2>
-          <button type="button" onclick="gerarRelatorioFinanceiroPDF('geral')" class="btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
+          <button type="button" onclick="gerarRelatorioFinanceiroPDF('geral')" class="w-full sm:w-auto btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
             Exportar Relatório Financeiro PDF
           </button>
         </div>
@@ -652,7 +662,7 @@
 
     <!-- WHATSAPP -->
     <section id="tab-whatsapp" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Mensagens de WhatsApp Configuráveis</h2>
         <p class="text-xs text-[var(--text-muted)]">Edite os textos com emojis e variáveis <code>{cliente}</code>, <code>{data}</code>, <code>{hora}</code>, <code>{servico}</code> e <code>{empresa}</code> sem precisar acionar o desenvolvedor.</p>
         <div class="space-y-3 text-xs">
@@ -664,14 +674,14 @@
             <label for="tplConfirmacaoVenda" class="block font-semibold mb-1">Confirmação de Plano Mensal / Venda</label>
             <textarea id="tplConfirmacaoVenda" rows="3" class="w-full surface-soft rounded-xl p-3"></textarea>
           </div>
-          <button type="button" onclick="salvarTemplatesWhatsApp()" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Modelos de Mensagem</button>
+          <button type="button" onclick="salvarTemplatesWhatsApp()" class="w-full sm:w-auto btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Modelos de Mensagem</button>
         </div>
       </div>
     </section>
 
     <!-- MASTER / EMPRESA -->
     <section id="tab-master" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <h2 class="text-lg font-bold">Acesso Master (MAAF SISTEMAS) &amp; Dados da Empresa</h2>
         <p class="text-xs text-[var(--text-muted)]">Crie novas empresas no sistema multiempresa, gerencie status ativo/inativo, altere o PIN do gestor e configure a logo utilizada em recibos e relatórios.</p>
 
@@ -688,7 +698,7 @@
             <label for="masterEmpresaPin" class="block text-[var(--text-muted)] mb-1">PIN Inicial do Gestor (4 dígitos)</label>
             <input type="text" id="masterEmpresaPin" placeholder="Ex.: 1234" maxlength="4" inputmode="numeric" required class="w-full surface-soft rounded-xl px-3 py-2" />
           </div>
-          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Criar Empresa</button>
+          <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Criar Empresa</button>
         </form>
 
         <div class="surface-soft rounded-2xl p-3 flex flex-wrap items-end gap-3 text-xs">
@@ -696,7 +706,7 @@
             <label for="novoPinGestorInput" class="block text-[var(--text-muted)] mb-1">Novo PIN do Gestor (4 dígitos — Unidade Atual)</label>
             <input type="text" id="novoPinGestorInput" maxlength="4" inputmode="numeric" placeholder="Ex.: 4321" class="w-full surface-card rounded-xl px-3 py-2 font-bold tracking-widest" />
           </div>
-          <button type="button" onclick="salvarNovoPinGestor()" class="btn-grad-emerald rounded-xl px-4 py-2.5 font-semibold">
+          <button type="button" onclick="salvarNovoPinGestor()" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2.5 font-semibold">
             Atualizar PIN do Gestor
           </button>
         </div>
@@ -709,7 +719,7 @@
           <img id="empConfigLogoPreview" src="./logo.png" alt="Logo Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-16 h-16 rounded-2xl object-cover surface-soft" />
           <div>
             <span class="block text-[var(--text-muted)] mb-1">Logo da Barbearia (Recibos e Relatórios)</span>
-            <label class="surface-soft rounded-xl px-4 py-2.5 cursor-pointer font-semibold inline-block">
+            <label class="surface-soft rounded-xl px-4 py-2.5 cursor-pointer font-semibold inline-flex items-center min-h-[42px]">
               Alterar Logo da Empresa
               <input type="file" accept="image/*" class="hidden" onchange="atualizarLogoEmpresa(this)" />
             </label>
@@ -720,14 +730,14 @@
   </main>
 
   <!-- Modal Novo Agendamento / Encaixe -->
-  <div id="modalNovoAgendamento" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-4">
-    <div class="surface-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
+  <div id="modalNovoAgendamento" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
+    <div class="surface-card rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-4 text-xs max-h-[90vh] overflow-y-auto my-auto">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-bold">Novo Agendamento / Encaixe</h3>
           <p class="text-[var(--text-muted)]">Preencha os dados do cliente, profissional, horário e serviço.</p>
         </div>
-        <button type="button" onclick="fecharModalNovoAgendamento()" class="surface-soft rounded-xl px-2.5 py-1.5 font-bold">✕</button>
+        <button type="button" onclick="fecharModalNovoAgendamento()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">✕</button>
       </div>
 
       <form id="formNovoAgendamento" onsubmit="criarAgendamento(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -763,26 +773,26 @@
           </select>
         </div>
         <div class="flex items-end pb-1">
-          <label class="flex items-center gap-2 cursor-pointer font-semibold">
-            <input type="checkbox" id="agEncaixe" class="rounded" />
+          <label class="flex items-center gap-2 cursor-pointer font-semibold min-h-[42px]">
+            <input type="checkbox" id="agEncaixe" class="rounded w-4 h-4" />
             <span>Encaixe entre horários</span>
           </label>
         </div>
 
-        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
-          <button type="button" onclick="fecharModalNovoAgendamento()" class="surface-soft rounded-xl px-4 py-2.5 font-semibold">Cancelar</button>
-          <button type="submit" class="btn-grad-emerald rounded-xl px-4 py-2.5 font-bold">Salvar Agendamento</button>
+        <div class="sm:col-span-2 flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+          <button type="button" onclick="fecharModalNovoAgendamento()" class="w-full sm:w-auto surface-soft rounded-xl px-4 py-2.5 font-semibold">Cancelar</button>
+          <button type="submit" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2.5 font-bold">Salvar Agendamento</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal Editar Cadastro -->
-  <div id="modalEditarCadastro" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-4">
-    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
+  <div id="modalEditarCadastro" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
+    <div class="surface-card rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 text-xs max-h-[90vh] overflow-y-auto my-auto">
       <div class="flex items-center justify-between">
         <h3 id="modalEditTitulo" class="text-base font-bold">Editar Registro</h3>
-        <button type="button" onclick="fecharModalEditar()" class="surface-soft rounded-xl px-2.5 py-1.5 font-bold">✕</button>
+        <button type="button" onclick="fecharModalEditar()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">✕</button>
       </div>
 
       <form id="formEditarCadastro" onsubmit="salvarEdicaoCadastro(event)" class="space-y-3">
@@ -811,17 +821,17 @@
           <input type="text" id="editCampo5" maxlength="6" oninput="marcarSenhaEditProfManual()" class="w-full surface-soft rounded-xl px-3 py-2 font-bold" />
         </div>
 
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="fecharModalEditar()" class="surface-soft rounded-xl px-4 py-2">Cancelar</button>
-          <button type="submit" class="btn-grad-emerald rounded-xl px-4 py-2 font-bold">Salvar Alterações</button>
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+          <button type="button" onclick="fecharModalEditar()" class="w-full sm:w-auto surface-soft rounded-xl px-4 py-2">Cancelar</button>
+          <button type="submit" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2 font-bold">Salvar Alterações</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Modal Pagamento de Comissão -->
-  <div id="modalPagamentoComissao" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
-    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
+  <div id="modalPagamentoComissao" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
+    <div class="surface-card rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 text-xs my-auto">
       <h3 class="text-base font-bold">Pagamento / Provisão de Comissão</h3>
       <p>Total selecionado: <strong id="modalComTotal" class="text-emerald-500 text-sm">R$ 0,00</strong></p>
 
@@ -855,33 +865,36 @@
         <input type="date" id="modalComVencimento" class="w-full surface-soft rounded-xl px-3 py-2" />
       </div>
 
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="fecharModalPagamentoComissao()" class="surface-soft rounded-xl px-4 py-2">Cancelar</button>
-        <button type="button" onclick="confirmarPagamentoComissao()" class="btn-grad-emerald rounded-xl px-4 py-2 font-bold">Confirmar</button>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <button type="button" onclick="fecharModalPagamentoComissao()" class="w-full sm:w-auto surface-soft rounded-xl px-4 py-2">Cancelar</button>
+        <button type="button" onclick="confirmarPagamentoComissao()" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2 font-bold">Confirmar</button>
       </div>
     </div>
   </div>
 
   <!-- Tela / Modal de Logout -->
-  <div id="modalLogout" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4">
+  <div id="modalLogout" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-3.5 sm:p-4">
     <div class="surface-card rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs text-center">
       <div class="space-y-1">
         <h3 class="text-base font-bold">Encerrar Sessão (Logout)</h3>
         <p id="logoutResumoSessao" class="text-[var(--text-muted)]">Deseja sair da sessão atual e voltar para a tela de login?</p>
       </div>
-      <div class="flex justify-center gap-3 pt-2">
-        <button type="button" onclick="fecharTelaLogout()" class="surface-soft rounded-xl px-4 py-2.5 font-semibold">Continuar Conectado</button>
-        <button type="button" onclick="confirmarLogout()" class="btn-grad-rose rounded-xl px-4 py-2.5 font-bold">Confirmar Logout</button>
+      <div class="flex flex-col-reverse sm:flex-row justify-center gap-2.5 pt-2">
+        <button type="button" onclick="fecharTelaLogout()" class="w-full sm:w-auto surface-soft rounded-xl px-4 py-2.5 font-semibold">Continuar Conectado</button>
+        <button type="button" onclick="confirmarLogout()" class="w-full sm:w-auto btn-grad-rose rounded-xl px-4 py-2.5 font-bold">Confirmar Logout</button>
       </div>
     </div>
   </div>
 
   <!-- Tela / Modal de Login Obrigatório no Acesso -->
-  <div id="modalLogin" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
-      <div>
-        <h3 class="text-base font-bold">Login — MAAF BARBER</h3>
-        <p class="text-[var(--text-muted)]">Acesso exclusivo online conectado ao Firebase. Faça login para visualizar os dados.</p>
+  <div id="modalLogin" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
+    <div class="surface-card rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 text-xs my-auto">
+      <div class="flex items-center gap-3">
+        <img src="./logo.png" alt="Logo MAAF BARBER" onclick="toggleZoom(this)" class="zoomable-photo w-11 h-11 rounded-xl object-cover surface-soft shrink-0" />
+        <div>
+          <h3 class="text-base font-bold">Login — MAAF BARBER</h3>
+          <p class="text-[var(--text-muted)]">Acesso exclusivo online conectado ao Firebase.</p>
+        </div>
       </div>
 
       <div>
@@ -892,21 +905,19 @@
 
       <div>
         <span class="block text-[var(--text-muted)] mb-1">Perfil de Acesso</span>
-        <div class="grid grid-cols-4 gap-1.5">
-          <button type="button" id="btnPerfilGestor" onclick="setLoginPerfil('gestor')" class="btn-grad-amber rounded-xl py-2 font-bold">Gestor</button>
-          <button type="button" id="btnPerfilBarbeiro" onclick="setLoginPerfil('barbeiro')" class="surface-soft rounded-xl py-2 font-semibold">Barbeiro</button>
-          <button type="button" id="btnPerfilCliente" onclick="setLoginPerfil('cliente')" class="surface-soft rounded-xl py-2 font-semibold">Cliente</button>
-          <button type="button" id="btnPerfilMaster" onclick="setLoginPerfil('master')" class="surface-soft rounded-xl py-2 font-semibold text-amber-500">Master</button>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" id="btnPerfilGestor" onclick="setLoginPerfil('gestor')" class="btn-grad-amber rounded-xl py-2.5 font-bold">Gestor</button>
+          <button type="button" id="btnPerfilBarbeiro" onclick="setLoginPerfil('barbeiro')" class="surface-soft rounded-xl py-2.5 font-semibold">Barbeiro</button>
+          <button type="button" id="btnPerfilCliente" onclick="setLoginPerfil('cliente')" class="surface-soft rounded-xl py-2.5 font-semibold">Cliente</button>
+          <button type="button" id="btnPerfilMaster" onclick="setLoginPerfil('master')" class="surface-soft rounded-xl py-2.5 font-semibold text-amber-500">Master</button>
         </div>
       </div>
 
-      <!-- Gestor -->
       <div id="campoLoginGestor" class="space-y-1.5">
         <label for="loginPinGestor" class="block text-[var(--text-muted)]">PIN do Gestor (4 dígitos)</label>
         <input type="password" id="loginPinGestor" maxlength="4" inputmode="numeric" placeholder="••••" onkeydown="handleLoginEnter(event)" class="w-full surface-soft rounded-xl px-3 py-2.5 text-center tracking-widest text-sm font-bold" />
       </div>
 
-      <!-- Barbeiro: carrega foto antes de digitar a senha e acessa ao teclar ENTER -->
       <div id="campoLoginBarbeiro" class="hidden space-y-2.5">
         <div>
           <label for="loginBarbeiroSelect" class="block text-[var(--text-muted)] mb-1">Profissional / Barbeiro</label>
@@ -927,13 +938,11 @@
         </div>
       </div>
 
-      <!-- Cliente -->
       <div id="campoLoginCliente" class="hidden space-y-1.5">
         <label for="loginUltimosDigitos" class="block text-[var(--text-muted)]">4 Últimos Dígitos do WhatsApp</label>
         <input type="text" id="loginUltimosDigitos" maxlength="4" inputmode="numeric" placeholder="Ex.: 1262" onkeydown="handleLoginEnter(event)" class="w-full surface-soft rounded-xl px-3 py-2.5 text-center tracking-widest text-sm font-bold" />
       </div>
 
-      <!-- Master -->
       <div id="campoLoginMaster" class="hidden space-y-1.5">
         <label for="loginSenhaMaster" class="block text-[var(--text-muted)]">Chave Master — MAAF SISTEMAS</label>
         <input type="password" id="loginSenhaMaster" placeholder="Senha Master" onkeydown="handleLoginEnter(event)" class="w-full surface-soft rounded-xl px-3 py-2.5" />
@@ -982,6 +991,14 @@
     let loginPerfilAtual = "gestor";
     const fmtBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+    function atualizarIconeAbaNavegador(url) {
+      const iconUrl = url || "./logo.png";
+      const fav = document.getElementById("faviconLink");
+      const apple = document.getElementById("appleTouchIconLink");
+      if (fav) fav.href = iconUrl;
+      if (apple) apple.href = iconUrl;
+    }
+
     window.showToast = function (mensagem, tipo = "success") {
       const container = document.getElementById("toastContainer");
       if (!container) return;
@@ -1008,11 +1025,11 @@
       const proj = window.MAAF_ENV?.projectId || "maafbarber";
       if (badge) {
         badge.textContent = state.firebaseConectado
-          ? `● Conectado ao Firebase (${proj})`
-          : `○ Sem conexão Firebase (${proj})`;
+          ? `● Firebase (${proj})`
+          : `○ Sem conexão (${proj})`;
         badge.className = state.firebaseConectado
-          ? "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold"
-          : "text-[11px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 font-semibold";
+          ? "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold"
+          : "text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 font-semibold";
       }
       if (banner) {
         banner.classList.toggle("hidden", state.firebaseConectado);
@@ -1061,7 +1078,6 @@
       state.senhaEditProfManual = true;
     };
 
-    // Agenda — Navegação e Grade Multi-Profissional
     function formatarDataCabecalhoAgenda(isoDate) {
       if (!isoDate) return "";
       const [y, m, d] = isoDate.split("-").map(Number);
@@ -1324,7 +1340,7 @@
                       <div onclick="event.stopPropagation()" class="${cardClass} rounded-xl p-2.5 space-y-1 shadow-sm">
                         <div class="flex items-start justify-between gap-1.5">
                           <p class="font-bold text-xs leading-tight">${a.clienteNome}</p>
-                          <button type="button" onclick="alternarStatusAgendamento('${a.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeClass}">
+                          <button type="button" onclick="alternarStatusAgendamento('${a.id}')" class="min-h-0 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeClass}">
                             ${badgeTexto}
                           </button>
                         </div>
@@ -1332,10 +1348,10 @@
                         <p class="text-[11px] opacity-75">${a.hora} – ${fimExib} (${durExib} min)</p>
                         ${state.role !== "cliente" ? `
                           <div class="flex items-center gap-1.5 pt-1">
-                            <button type="button" onclick="enviarWhatsAppAgendamento('${a.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">
+                            <button type="button" onclick="enviarWhatsAppAgendamento('${a.id}')" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">
                               WhatsApp
                             </button>
-                            <button type="button" onclick="emitirReciboAgendamentoPDF('${a.id}')" class="px-2 py-0.5 rounded-lg bg-sky-600 text-white text-[10px] font-bold">
+                            <button type="button" onclick="emitirReciboAgendamentoPDF('${a.id}')" class="min-h-[34px] px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-bold">
                               PDF
                             </button>
                           </div>
@@ -1353,7 +1369,6 @@
       matrizEl.innerHTML = headerHtml + linhasHtml;
     }
 
-    // Editar / Inativar / Excluir Cadastros
     window.abrirModalEditar = function (tipo, id) {
       if (tipo === "cliente") {
         const item = state.clientes.find((c) => c.id === id);
@@ -1534,7 +1549,6 @@
       `;
     }
 
-    // Login obrigatório e Logout
     function exibirTelaLoginObrigatoria() {
       state.autenticado = false;
       state.role = null;
@@ -1803,7 +1817,7 @@
       document.querySelectorAll(".nav-btn").forEach((b) => {
         const active = b.dataset.tab === tabName;
         const hiddenCls = b.classList.contains("hidden") ? " hidden" : "";
-        b.className = "nav-btn px-3 py-2 rounded-xl whitespace-nowrap " + (active ? "btn-grad-amber font-bold" : "surface-soft") + hiddenCls;
+        b.className = "nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap " + (active ? "btn-grad-amber font-bold" : "surface-soft") + hiddenCls;
       });
       if (tabName === "bi") renderCharts();
       if (tabName === "agenda") renderAgenda();
@@ -1917,8 +1931,8 @@
         const el = document.getElementById(btnId);
         if (!el) return;
         el.className = k === perfil
-          ? "btn-grad-amber rounded-xl py-2 font-bold"
-          : "surface-soft rounded-xl py-2 font-semibold" + (k === "master" ? " text-amber-500" : "");
+          ? "btn-grad-amber rounded-xl py-2.5 font-bold"
+          : "surface-soft rounded-xl py-2.5 font-semibold" + (k === "master" ? " text-amber-500" : "");
       });
 
       if (perfil === "barbeiro") {
@@ -2075,6 +2089,7 @@
       const data = await res.json();
       if (data.secure_url) {
         await updateDoc(doc(db, "empresas", state.empresaId), { logoUrl: data.secure_url });
+        atualizarIconeAbaNavegador(data.secure_url);
         showToast("Logo da empresa atualizada!");
       }
     };
@@ -2118,7 +2133,7 @@
             <p class="font-bold">${e.nome || e.id}</p>
             <p class="text-[var(--text-muted)]">ID: ${e.id} • PIN: ${e.pin || "1234"}</p>
           </div>
-          <button type="button" onclick="alternarStatusEmpresaMaster('${e.id}', ${e.ativa !== false})" class="px-2.5 py-1.5 rounded-xl font-semibold ${e.ativa !== false ? "bg-emerald-500/20 text-emerald-600" : "bg-rose-500/20 text-rose-600"}">
+          <button type="button" onclick="alternarStatusEmpresaMaster('${e.id}', ${e.ativa !== false})" class="min-h-[36px] px-3 py-1.5 rounded-xl font-semibold ${e.ativa !== false ? "bg-emerald-500/20 text-emerald-600" : "bg-rose-500/20 text-rose-600"}">
             ${e.ativa !== false ? "Ativa" : "Inativa"}
           </button>
         </div>
@@ -2197,7 +2212,7 @@
             ${contas.map((c) => `
               <div class="flex items-center justify-between py-1.5 border-b border-[var(--border-color)]">
                 <span class="${c.ativa === false ? "line-through opacity-50" : ""}">${c.nome} ${c.ativa === false ? "(Inativa)" : ""}</span>
-                <button type="button" onclick="inativarOuExcluirConta('${c.id}')" class="px-2 py-1 rounded bg-rose-500/20 text-rose-600 font-semibold">
+                <button type="button" onclick="inativarOuExcluirConta('${c.id}')" class="min-h-[36px] px-2.5 py-1 rounded bg-rose-500/20 text-rose-600 font-semibold">
                   ${state.lancamentos.some((l) => l.contaId === c.id && l.status === "pago") ? "Inativar" : "Excluir"}
                 </button>
               </div>
@@ -2688,12 +2703,12 @@
       if (caixaEl) {
         const pagos = lancEmpresa.filter((l) => l.status === "pago");
         caixaEl.innerHTML = pagos.map((l) => `
-          <div class="surface-soft rounded-xl p-3 flex justify-between items-center">
+          <div class="surface-soft rounded-xl p-3 flex justify-between items-center gap-2">
             <div>
               <p class="font-bold">${l.descricao}</p>
               <p class="text-[var(--text-muted)]">${l.data} ${l.formaPagamento ? "• " + l.formaPagamento : ""}</p>
             </div>
-            <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
+            <span class="font-bold shrink-0 ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
           </div>
         `).join("") || `<p class="text-[var(--text-muted)]">Sem lançamentos no caixa.</p>`;
       }
@@ -2701,12 +2716,12 @@
       const finEl = document.getElementById("financeiroLista");
       if (finEl) {
         finEl.innerHTML = lancEmpresa.map((l) => `
-          <div class="surface-soft rounded-xl p-3 flex justify-between items-center">
+          <div class="surface-soft rounded-xl p-3 flex justify-between items-center gap-2">
             <div>
               <p class="font-bold">${l.descricao}</p>
               <p class="text-[var(--text-muted)]">Data/Venc.: ${l.data} • Status: ${l.status}</p>
             </div>
-            <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
+            <span class="font-bold shrink-0 ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
           </div>
         `).join("") || `<p class="text-[var(--text-muted)]">Sem registros financeiros.</p>`;
       }
@@ -2796,6 +2811,7 @@
             const logoUrl = state.empresaAtual.logoUrl || "./logo.png";
             document.getElementById("headerCompanyLogo").src = logoUrl;
             document.getElementById("empConfigLogoPreview").src = logoUrl;
+            atualizarIconeAbaNavegador(logoUrl);
             document.getElementById("tplLembreteAgenda").value = state.empresaAtual.templates?.lembrete || "";
             document.getElementById("tplConfirmacaoVenda").value = state.empresaAtual.templates?.venda || "";
           }
@@ -2827,6 +2843,7 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       document.documentElement.setAttribute("data-theme", "light");
+      atualizarIconeAbaNavegador("./logo.png");
       aplicarPermissoesPerfil();
 
       const timer = setInterval(() => {
