@@ -990,6 +990,13 @@
           <div id="agSugestoesLivres" class="flex flex-wrap gap-1.5"></div>
         </div>
         <div>
+          <label for="agTipoCobranca" class="block text-[var(--text-muted)] mb-1">Tipo de Cobrança</label>
+          <select id="agTipoCobranca" onchange="onAgendamentoTipoCobrancaChange()" class="w-full surface-soft rounded-xl px-3 py-2 font-semibold">
+            <option value="avulso">Serviço Avulso (Cobrança imediata)</option>
+            <option value="plano">Plano do Cliente (Desconta 1 ciclo)</option>
+          </select>
+        </div>
+        <div>
           <label for="agServico" class="block text-[var(--text-muted)] mb-1">Serviço</label>
           <input type="text" id="agServico" placeholder="Corte + barba" required class="w-full surface-soft rounded-xl px-3 py-2" />
         </div>
@@ -1422,10 +1429,40 @@
       box.classList.remove("hidden");
     };
     window.selecionarProfissionalSugerido = (id) => { document.getElementById("agProfId").value = id; verificarDisponibilidadeProfissionalAgendamento(); };
+    window.onAgendamentoTipoCobrancaChange = () => {
+      const tipo = document.getElementById("agTipoCobranca")?.value;
+      const cli = state.clientes.find((c) => c.id === document.getElementById("agClienteId")?.value);
+      const plano = cli?.planoId ? state.planos.find((pl) => pl.id === cli.planoId) : null;
+      const servInput = document.getElementById("agServico");
+      const valInput = document.getElementById("agValor");
+      if (tipo === "plano" && plano) {
+        if (servInput) servInput.value = plano.nome;
+        if (valInput && plano.ciclos > 0) valInput.value = Number((plano.valor / plano.ciclos).toFixed(2));
+      } else if (tipo === "avulso") {
+        if (servInput && plano && servInput.value === plano.nome) servInput.value = "";
+      }
+    };
+
     window.onAgendamentoClienteChange = () => {
       const cli = state.clientes.find((c) => c.id === document.getElementById("agClienteId")?.value);
       const sel = document.getElementById("agProfId");
       if (cli?.profissionalId && sel && Array.from(sel.options).some((o) => o.value === cli.profissionalId)) sel.value = cli.profissionalId;
+
+      const plano = cli?.planoId ? state.planos.find((pl) => pl.id === cli.planoId) : null;
+      const ciclos = Number(cli?.planoCiclosRestantes || 0);
+      const selTipo = document.getElementById("agTipoCobranca");
+      const servInput = document.getElementById("agServico");
+      const valInput = document.getElementById("agValor");
+
+      if (plano && ciclos > 0) {
+        if (selTipo) selTipo.value = "plano";
+        if (servInput) servInput.value = plano.nome;
+        if (valInput && plano.ciclos > 0) valInput.value = Number((plano.valor / plano.ciclos).toFixed(2));
+      } else {
+        if (selTipo) selTipo.value = "avulso";
+        if (servInput) servInput.value = "";
+        if (valInput) valInput.value = "50.00";
+      }
       verificarDisponibilidadeProfissionalAgendamento();
     };
 
@@ -1480,6 +1517,7 @@
       const data = document.getElementById("agendaData").value || new Date().toISOString().slice(0, 10);
       const valor = Number(document.getElementById("agValor").value || 0);
       const servico = document.getElementById("agServico").value.trim();
+      const tipoCobranca = document.getElementById("agTipoCobranca")?.value || "avulso";
       if (!prof || !cli) return showToast("Selecione cliente e profissional.", "warning");
 
       const { db, collection, addDoc } = window.MAAF_ENV;
@@ -1488,11 +1526,22 @@
         clienteId: cli.id, clienteNome: cli.nome, clienteWhatsapp: cli.whatsapp,
         data, hora, horaFim: somarMinutosHora(hora, dur),
         horaInicioReal: status === "Em atendimento" ? new Date().toTimeString().slice(0, 5) : "",
-        horaFimReal: "", duracaoMin: dur, servico, valor, status, encaixe
+        horaFimReal: "", duracaoMin: dur, servico, valor, tipoCobranca, status, encaixe
       });
       await registrarAuditoria("Agendamento gravado", `${cli.nome} • ${prof.nome} • ${data} ${hora}`);
       e.target.reset(); fecharModalNovoAgendamento();
       showToast("Atendimento gravado na agenda!");
+    };
+
+    window.cancelarAgendamentoAgenda = async function (agId) {
+      if (!state.empresaId || state.role === "cliente") return;
+      const ag = state.agendamentos.find((a) => a.id === agId);
+      if (!ag) return;
+      if (!confirm(`Deseja cancelar o agendamento de ${ag.clienteNome} às ${ag.hora} e liberar o horário?`)) return;
+      const { db, doc, deleteDoc } = window.MAAF_ENV;
+      await deleteDoc(doc(db, "agendamentos", agId));
+      await registrarAuditoria("Agendamento cancelado (horário liberado)", `${ag.clienteNome} • ${ag.profissionalNome} • ${ag.data} às ${ag.hora}`);
+      showToast("Agendamento cancelado e horário liberado!", "warning");
     };
 
     window.iniciarServicoAgenda = async function (agId) {
@@ -1513,9 +1562,10 @@
       const pl = cli?.planoId ? state.planos.find((x) => x.id === cli.planoId) : null;
       const cic = Number(cli?.planoCiclosRestantes || 0);
       document.getElementById("finAtendResumo").innerHTML = `<p class="font-bold">${ag.clienteNome} — ${ag.servico}</p><p class="text-[var(--text-muted)]">Prof.: ${ag.profissionalNome} • Início: ${ag.horaInicioReal || ag.hora}</p>${pl ? `<p class="text-amber-600 font-semibold">Plano: ${pl.nome} (${cic} rest.)</p>` : ""}`;
-      document.getElementById("finAtendModo").innerHTML = (pl && cic > 0)
+      const isAvulso = ag.tipoCobranca === "avulso";
+      document.getElementById("finAtendModo").innerHTML = (!isAvulso && pl && cic > 0)
         ? `<option value="plano">Descontar 1 serviço do Plano (${cic} rest.)</option><option value="avista">Pagamento à Vista</option>`
-        : `<option value="avista">Pagamento à Vista</option>`;
+        : `<option value="avista">Pagamento à Vista (Serviço Avulso)</option>`;
       document.getElementById("finAtendValorFinal").value = Number(ag.valor || 0).toFixed(2);
       toggleFinAtendModo();
       document.getElementById("modalFinalizarAtendimento").classList.remove("hidden");
@@ -1603,6 +1653,7 @@
                 ${state.role !== "cliente" ? `<div class="flex flex-wrap gap-1 pt-1">
                   ${!fin && !ate ? `<button type="button" onclick="iniciarServicoAgenda('${a.id}')" class="px-2 py-0.5 rounded-lg btn-grad-sky text-[10px] font-bold">Iniciar</button>` : ""}
                   ${!fin ? `<button type="button" onclick="abrirModalFinalizarAtendimento('${a.id}')" class="px-2 py-0.5 rounded-lg btn-grad-emerald text-[10px] font-bold">Finalizar</button>` : ""}
+                  ${!fin ? `<button type="button" onclick="cancelarAgendamentoAgenda('${a.id}')" class="px-2 py-0.5 rounded-lg btn-grad-rose text-[10px] font-bold">Cancelar</button>` : ""}
                   <button type="button" onclick="enviarWhatsAppAgendamento('${a.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-[10px] font-bold">WA</button>
                   <button type="button" onclick="emitirReciboAgendamentoPDF('${a.id}')" class="px-2 py-0.5 rounded-lg bg-slate-700 text-white text-[10px] font-bold">PDF</button>
                 </div>` : ""}
