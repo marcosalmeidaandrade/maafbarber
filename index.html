@@ -432,7 +432,12 @@
     <!-- VENDAS & PLANOS -->
     <section id="tab-vendas" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-4 space-y-4">
-        <h2 class="text-lg font-bold">Vendas de Produtos e Planos Mensais</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">Vendas de Produtos e Planos Mensais</h2>
+          <button type="button" onclick="emitirUltimoReciboVendaPDF()" class="btn-grad-sky rounded-xl px-3.5 py-2 text-xs font-semibold">
+            Gerar Último Recibo PDF
+          </button>
+        </div>
         <form onsubmit="registrarVenda(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
           <select id="vendaTipo" onchange="toggleVendaCampos()" class="surface-soft rounded-xl px-3 py-2">
             <option value="produto">Produto da Loja</option>
@@ -451,14 +456,24 @@
     <!-- CAIXA & FINANCEIRO -->
     <section id="tab-caixa" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-4 space-y-3">
-        <h2 class="text-lg font-bold">Caixa Diário</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">Caixa Diário</h2>
+          <button type="button" onclick="gerarRelatorioFinanceiroPDF('caixa')" class="btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
+            Relatório do Caixa em PDF
+          </button>
+        </div>
         <div id="caixaLista" class="space-y-2 text-xs"></div>
       </div>
     </section>
 
     <section id="tab-financeiro" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-4 space-y-3">
-        <h2 class="text-lg font-bold">Financeiro (Contas a Receber / Pagar / Baixas)</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">Financeiro (Contas a Receber / Pagar / Baixas)</h2>
+          <button type="button" onclick="gerarRelatorioFinanceiroPDF('geral')" class="btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
+            Exportar Relatório Financeiro PDF
+          </button>
+        </div>
         <div id="financeiroLista" class="space-y-2 text-xs"></div>
       </div>
     </section>
@@ -486,7 +501,7 @@
     <section id="tab-master" class="tab-panel hidden space-y-4">
       <div class="surface-card rounded-2xl p-4 space-y-4">
         <h2 class="text-lg font-bold">Acesso Master (MAAF SISTEMAS) &amp; Dados da Empresa</h2>
-        <p class="text-xs text-[var(--text-muted)]">Crie novas empresas no sistema multiempresa, gerencie status ativo/inativo, PIN do gestor e a logo utilizada em recibos e relatórios.</p>
+        <p class="text-xs text-[var(--text-muted)]">Crie novas empresas no sistema multiempresa, gerencie status ativo/inativo, altere o PIN do gestor e configure a logo utilizada em recibos e relatórios.</p>
 
         <form onsubmit="criarNovaEmpresaMaster(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
           <input type="text" id="masterEmpresaId" placeholder="ID único (ex.: barbearia_centro)" required class="surface-soft rounded-xl px-3 py-2" />
@@ -494,6 +509,16 @@
           <input type="text" id="masterEmpresaPin" placeholder="PIN inicial do gestor (4 dígitos)" maxlength="4" inputmode="numeric" required class="surface-soft rounded-xl px-3 py-2" />
           <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Criar Empresa</button>
         </form>
+
+        <div class="surface-soft rounded-2xl p-3 flex flex-wrap items-end gap-3 text-xs">
+          <div class="flex-1 min-w-[200px]">
+            <label class="block text-[var(--text-muted)] mb-1">Novo PIN do Gestor (4 dígitos — Unidade Atual)</label>
+            <input type="text" id="novoPinGestorInput" maxlength="4" inputmode="numeric" placeholder="Ex.: 4321" class="w-full surface-card rounded-xl px-3 py-2 font-bold tracking-widest" />
+          </div>
+          <button type="button" onclick="salvarNovoPinGestor()" class="btn-grad-emerald rounded-xl px-4 py-2.5 font-semibold">
+            Atualizar PIN do Gestor
+          </button>
+        </div>
 
         <div id="masterEmpresasLista" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
 
@@ -553,7 +578,7 @@
     </div>
   </div>
 
-  <!-- Modal Acesso Multiempresa (Padrão MAAF LAVA JATO) -->
+  <!-- Modal Acesso Multiempresa -->
   <div id="modalLogin" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-4">
     <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
       <div class="flex items-center justify-between">
@@ -610,6 +635,7 @@
       role: localStorage.getItem("maafbarber_role") || "gestor",
       usuarioAtivo: null,
       clienteAtivo: null,
+      ultimoRecibo: null,
       empresas: [],
       empresaAtual: {
         nome: "MAAF BARBER",
@@ -642,6 +668,169 @@
 
     let loginPerfilAtual = "gestor";
     const fmtBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    // Carrega imagem da logo em base64 para embutir no PDF sem distorção
+    function carregarLogoParaPDF(url) {
+      return new Promise((resolve) => {
+        if (!url) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth || 120;
+            canvas.height = img.naturalHeight || 120;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0);
+            resolve({
+              dataUrl: canvas.toDataURL("image/png"),
+              ratio: canvas.width / canvas.height
+            });
+          } catch (_) {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    async function gerarReciboPDF(dados) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        return alert("Biblioteca jsPDF não carregada.");
+      }
+      const { jsPDF } = window.jspdf;
+      const docPdf = new jsPDF({ unit: "mm", format: "a4" });
+      const empresaNome = state.empresaAtual?.nome || "MAAF BARBER";
+      const logoInfo = await carregarLogoParaPDF(state.empresaAtual?.logoUrl || "./logo.png");
+
+      let y = 16;
+      if (logoInfo && logoInfo.dataUrl) {
+        const boxW = 24;
+        const boxH = Math.min(28, boxW / (logoInfo.ratio || 1));
+        docPdf.addImage(logoInfo.dataUrl, "PNG", 15, y - 4, boxW, boxH);
+      }
+
+      docPdf.setFont("helvetica", "bold");
+      docPdf.setFontSize(16);
+      docPdf.text(empresaNome.toUpperCase(), 45, y + 3);
+      docPdf.setFont("helvetica", "normal");
+      docPdf.setFontSize(10);
+      docPdf.text("MAAF SISTEMAS — Recibo de Atendimento / Venda", 45, y + 10);
+      docPdf.text(`Data de Emissão: ${new Date().toLocaleString("pt-BR")}`, 45, y + 16);
+
+      y += 34;
+      docPdf.setDrawColor(217, 119, 6);
+      docPdf.line(15, y, 195, y);
+      y += 10;
+
+      docPdf.setFont("helvetica", "bold");
+      docPdf.setFontSize(12);
+      docPdf.text(dados.titulo || "RECIBO", 15, y);
+      y += 10;
+
+      docPdf.setFont("helvetica", "normal");
+      docPdf.setFontSize(11);
+      const linhas = [
+        `Cliente: ${dados.cliente || "Consumidor"}`,
+        `Profissional: ${dados.profissional || "Equipe"}`,
+        `Descrição / Item: ${dados.descricao}`,
+        `Quantidade: ${dados.quantidade || 1}`,
+        `Data do Registro: ${dados.data || new Date().toISOString().slice(0, 10)}`,
+        `Valor Total: ${fmtBRL(dados.valorTotal)}`
+      ];
+      linhas.forEach((txt) => {
+        docPdf.text(txt, 15, y);
+        y += 8;
+      });
+
+      y += 8;
+      docPdf.line(15, y, 195, y);
+      y += 8;
+      docPdf.setFontSize(9);
+      docPdf.text("Documento gerado pelo MAAF BARBER (MAAF SISTEMAS).", 15, y);
+
+      const nomeArquivo = `recibo_${empresaNome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Date.now()}.pdf`;
+      docPdf.save(nomeArquivo);
+    }
+
+    window.emitirUltimoReciboVendaPDF = async function () {
+      if (!state.ultimoRecibo) {
+        return alert("Realize uma venda ou selecione um agendamento para emitir o recibo em PDF.");
+      }
+      await gerarReciboPDF(state.ultimoRecibo);
+    };
+
+    window.emitirReciboAgendamentoPDF = async function (agId) {
+      const ag = state.agendamentos.find((a) => a.id === agId);
+      if (!ag) return;
+      const recibo = {
+        titulo: "RECIBO DE SERVIÇO / AGENDAMENTO",
+        cliente: ag.clienteNome,
+        profissional: ag.profissionalNome,
+        descricao: `${ag.servico} (${ag.hora})`,
+        quantidade: 1,
+        data: ag.data,
+        valorTotal: ag.valor
+      };
+      state.ultimoRecibo = recibo;
+      await gerarReciboPDF(recibo);
+    };
+
+    window.gerarRelatorioFinanceiroPDF = async function (modo) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        return alert("Biblioteca jsPDF não carregada.");
+      }
+      const { jsPDF } = window.jspdf;
+      const docPdf = new jsPDF({ unit: "mm", format: "a4" });
+      const empresaNome = state.empresaAtual?.nome || "MAAF BARBER";
+      const logoInfo = await carregarLogoParaPDF(state.empresaAtual?.logoUrl || "./logo.png");
+
+      let y = 16;
+      if (logoInfo && logoInfo.dataUrl) {
+        const boxW = 22;
+        const boxH = Math.min(26, boxW / (logoInfo.ratio || 1));
+        docPdf.addImage(logoInfo.dataUrl, "PNG", 15, y - 4, boxW, boxH);
+      }
+
+      docPdf.setFont("helvetica", "bold");
+      docPdf.setFontSize(15);
+      docPdf.text(`${empresaNome} — Relatório ${modo === "caixa" ? "do Caixa" : "Financeiro"}`, 43, y + 3);
+      docPdf.setFont("helvetica", "normal");
+      docPdf.setFontSize(9);
+      docPdf.text(`Unidade: ${state.empresaId} | Gerado em: ${new Date().toLocaleString("pt-BR")}`, 43, y + 10);
+
+      const baseLista = modo === "caixa"
+        ? state.lancamentos.filter((l) => l.status === "pago")
+        : state.lancamentos;
+
+      const entradas = baseLista.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const saidas = baseLista.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const saldo = entradas - saidas;
+
+      y += 28;
+      docPdf.setFont("helvetica", "bold");
+      docPdf.setFontSize(10);
+      docPdf.text(`Entradas: ${fmtBRL(entradas)}   |   Saídas: ${fmtBRL(saidas)}   |   Saldo: ${fmtBRL(saldo)}`, 15, y);
+      y += 8;
+      docPdf.line(15, y, 195, y);
+      y += 7;
+
+      docPdf.setFont("helvetica", "normal");
+      docPdf.setFontSize(9);
+      baseLista.forEach((l) => {
+        if (y > 275) {
+          docPdf.addPage();
+          y = 18;
+        }
+        const sinal = l.tipo === "entrada" ? "+" : "-";
+        docPdf.text(`${l.data || "-"} | ${l.descricao || "-"} | ${l.status || "-"} | ${sinal} ${fmtBRL(l.valor)}`, 15, y);
+        y += 6;
+      });
+
+      const nomeArq = `relatorio_${modo}_${empresaNome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Date.now()}.pdf`;
+      docPdf.save(nomeArq);
+    };
 
     // Zoom em 1 clique / retorna no 2º clique
     window.toggleZoom = function (imgEl) {
@@ -868,6 +1057,21 @@
       }
     };
 
+    window.salvarNovoPinGestor = async function () {
+      if (state.role !== "master" && state.role !== "gestor") {
+        return alert("Apenas Gestor ou Master pode alterar o PIN.");
+      }
+      const novoPin = document.getElementById("novoPinGestorInput").value.trim();
+      if (!/^\d{4}$/.test(novoPin)) {
+        return alert("Informe um PIN numérico de exatamente 4 dígitos.");
+      }
+      const { db, doc, setDoc } = window.MAAF_ENV;
+      await setDoc(doc(db, "empresas", state.empresaId), { pin: novoPin }, { merge: true });
+      state.empresaAtual.pin = novoPin;
+      document.getElementById("novoPinGestorInput").value = "";
+      alert("PIN do gestor atualizado com sucesso!");
+    };
+
     // Upload Cloudinary
     window.handleFileUpload = async function (input, targetInputId, labelId) {
       const file = input.files?.[0];
@@ -1089,7 +1293,7 @@
       document.getElementById("prodFotoLabel").textContent = "Foto produto";
     };
 
-    // Agenda + WhatsApp
+    // Agenda + WhatsApp + Recibo PDF
     window.salvarGradeBarbeiro = async function () {
       const profId = document.getElementById("agendaProfSelect").value;
       if (!profId) return;
@@ -1210,9 +1414,14 @@
           <p class="font-bold">${a.clienteNome}</p>
           <p class="text-[var(--text-muted)]">${a.servico} • ${a.profissionalNome}</p>
           ${state.role !== "cliente" ? `
-            <button onclick="enviarWhatsAppAgendamento('${a.id}')" class="btn-grad-emerald w-full rounded-xl py-2 font-semibold">
-              Enviar Lembrete WhatsApp 💬
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="enviarWhatsAppAgendamento('${a.id}')" class="btn-grad-emerald rounded-xl py-2 font-semibold">
+                WhatsApp 💬
+              </button>
+              <button onclick="emitirReciboAgendamentoPDF('${a.id}')" class="btn-grad-sky rounded-xl py-2 font-semibold">
+                Recibo PDF
+              </button>
+            </div>
           ` : ""}
         </div>
       `).join("") : `<p class="text-xs text-[var(--text-muted)] col-span-full">Nenhum horário agendado nesta data.</p>`;
@@ -1430,7 +1639,7 @@
       alert("Nota Fiscal lançada, estoque atualizado e financeiro gerado!");
     };
 
-    // Vendas de produtos e planos mensais
+    // Vendas de produtos e planos mensais + Recibo PDF
     window.toggleVendaCampos = function () {
       const isPlano = document.getElementById("vendaTipo").value === "plano";
       document.getElementById("vendaProdutoId").classList.toggle("hidden", isPlano);
@@ -1483,10 +1692,24 @@
         contaId: contaReceita?.id || ""
       });
 
+      state.ultimoRecibo = {
+        titulo: tipo === "plano" ? "RECIBO DE PLANO MENSAL" : "RECIBO DE VENDA DE PRODUTO",
+        cliente: "Cliente",
+        profissional: prof?.nome || "Equipe",
+        descricao: desc,
+        quantidade: qtd,
+        data: hoje,
+        valorTotal: total
+      };
+
+      if (confirm("Venda registrada! Deseja gerar o recibo em PDF agora?")) {
+        await gerarReciboPDF(state.ultimoRecibo);
+      }
+
       const tpl = state.empresaAtual.templates?.venda;
       if (tpl) {
         const msg = tpl.replaceAll("{cliente}", "Cliente").replaceAll("{empresa}", state.empresaAtual.nome || "MAAF BARBER").replaceAll("{servico}", desc);
-        if (confirm(`Venda registrada! Deseja abrir o WhatsApp para enviar confirmação?\n\n${msg}`)) {
+        if (confirm(`Deseja abrir o WhatsApp para enviar confirmação?\n\n${msg}`)) {
           window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
         }
       }
@@ -1582,7 +1805,7 @@
               <p class="font-bold">${l.descricao}</p>
               <p class="text-[var(--text-muted)]">Data/Venc.: ${l.data} • Status: ${l.status}</p>
             </div>
-            <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-400" : "text-rose-400"}">${fmtBRL(l.valor)}</span>
+            <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-400" : "text-rose-400"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
           </div>
         `).join("") || `<p class="text-[var(--text-muted)]">Sem registros financeiros.</p>`;
       }
