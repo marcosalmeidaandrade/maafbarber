@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAAF BARBER — MAAF SISTEMAS</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#d97706" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, addDoc, serverTimestamp, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA_4imLSlwiZ3Z2LKiHdJYhW4JHn5y9eG0",
+      authDomain: "maafbarber.firebaseapp.com",
+      projectId: "maafbarber",
+      storageBucket: "maafbarber.firebasestorage.app",
+      messagingSenderId: "127987561499",
+      appId: "1:127987561499:web:efede159e6b985d97774be",
+      measurementId: "G-0T3E09FVS2"
+    };
+
+    const CLOUDINARY_CLOUD = "ortti51a";
+    const CLOUDINARY_PRESET = "maafbarber_fotos";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    window.MAAF_ENV = { db, collection, doc, setDoc, updateDoc, deleteDoc, query, where, onSnapshot, addDoc, serverTimestamp, getDocs, CLOUDINARY_CLOUD, CLOUDINARY_PRESET };
+  </script>
+  <style>
+    :root {
+      --bg-main: #0b0f17;
+      --bg-card: #121826;
+      --bg-soft: #1b2436;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: rgba(148, 163, 184, 0.16);
+    }
+    [data-theme="light"] {
+      --bg-main: #f4f6fa;
+      --bg-card: #ffffff;
+      --bg-soft: #eef2f7;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: rgba(15, 23, 42, 0.12);
+    }
+    body {
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+    }
+    .surface-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+    }
+    .surface-soft {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+    }
+    .btn-grad-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+      color: #ffffff;
+    }
+    .btn-grad-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #ffffff;
+    }
+    .btn-grad-sky {
+      background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+      color: #ffffff;
+    }
+    .zoomable-photo {
+      cursor: zoom-in;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      transform-origin: center center;
+      position: relative;
+      z-index: 1;
+    }
+    .zoomable-photo.is-zoomed {
+      cursor: zoom-out;
+      transform: scale(2.2);
+      z-index: 40;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Topbar -->
+  <header class="sticky top-0 z-30 surface-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <img id="headerCompanyLogo" src="./logo.png" alt="Logo da Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-11 h-11 rounded-xl object-cover surface-soft" />
+      <div>
+        <div class="flex items-center gap-2">
+          <span id="activeEmpresaNome" class="font-bold text-base tracking-tight">MAAF BARBER</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-semibold">MAAF SISTEMAS</span>
+        </div>
+        <p id="activeEmpresaSub" class="text-xs text-[var(--text-muted)]">Selecione ou acesse sua unidade</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 flex-wrap">
+      <select id="empresaSelector" onchange="switchEmpresaContext(this.value)" class="surface-soft rounded-xl px-3 py-2 text-xs font-medium">
+        <option value="">Carregando empresas...</option>
+      </select>
+      <button onclick="openLoginModal()" class="btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold shadow">
+        Acesso / PIN / Master
+      </button>
+      <button onclick="toggleTheme()" class="surface-soft rounded-xl px-3 py-2 text-xs font-semibold">
+        Tema
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="surface-card border-t-0 px-3 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
+    <button data-tab="bi" onclick="setTab('bi')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">B.I. &amp; Painel</button>
+    <button data-tab="agenda" onclick="setTab('agenda')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Agenda</button>
+    <button data-tab="comissoes" onclick="setTab('comissoes')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Comissões</button>
+    <button data-tab="caixa" onclick="setTab('caixa')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Caixa</button>
+    <button data-tab="financeiro" onclick="setTab('financeiro')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Financeiro</button>
+    <button data-tab="planocontas" onclick="setTab('planocontas')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Plano de Contas</button>
+    <button data-tab="clientes" onclick="setTab('clientes')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Clientes</button>
+    <button data-tab="fornecedores" onclick="setTab('fornecedores')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Fornecedores</button>
+    <button data-tab="profissionais" onclick="setTab('profissionais')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Profissionais</button>
+    <button data-tab="estoque" onclick="setTab('estoque')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Estoque &amp; NF</button>
+    <button data-tab="vendas" onclick="setTab('vendas')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">Vendas &amp; Planos</button>
+    <button data-tab="whatsapp" onclick="setTab('whatsapp')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap">WhatsApp</button>
+    <button data-tab="master" onclick="setTab('master')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap text-amber-400">Master / Empresa</button>
+  </nav>
+
+  <!-- Main Content -->
+  <main id="appContent" class="flex-1 p-4 max-w-7xl w-full mx-auto space-y-6">
+    <!-- B.I. -->
+    <section id="tab-bi" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs text-[var(--text-muted)]">Faturamento do Mês</p>
+          <p id="kpiFaturamento" class="text-2xl font-bold mt-1 text-emerald-400">R$ 0,00</p>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs text-[var(--text-muted)]">Comissões a Pagar</p>
+          <p id="kpiComissoesPendentes" class="text-2xl font-bold mt-1 text-amber-400">R$ 0,00</p>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs text-[var(--text-muted)]">Contas a Pagar (Aberto)</p>
+          <p id="kpiContasPagar" class="text-2xl font-bold mt-1 text-rose-400">R$ 0,00</p>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <p class="text-xs text-[var(--text-muted)]">Agendamentos Hoje</p>
+          <p id="kpiAgendaHoje" class="text-2xl font-bold mt-1 text-sky-400">0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="surface-card rounded-2xl p-4">
+          <h3 class="font-bold text-sm mb-3">Receitas x Despesas</h3>
+          <canvas id="chartReceitasDespesas" height="160"></canvas>
+        </div>
+        <div class="surface-card rounded-2xl p-4">
+          <h3 class="font-bold text-sm mb-3">Comissões por Profissional</h3>
+          <canvas id="chartComissoesProf" height="160"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENDA -->
+    <section id="tab-agenda" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Agenda da Barbearia</h2>
+            <p class="text-xs text-[var(--text-muted)]">Configure abertura/fechamento, almoço, intervalo entre cortes, encaixes e lembretes WhatsApp.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="agendaProfSelect" onchange="renderAgenda()" class="surface-soft rounded-xl px-3 py-2 text-xs"></select>
+            <input type="date" id="agendaData" onchange="renderAgenda()" class="surface-soft rounded-xl px-3 py-2 text-xs" />
+          </div>
+        </div>
+
+        <!-- Configuracao de grade do barbeiro -->
+        <div class="surface-soft rounded-2xl p-3 grid grid-cols-2 md:grid-cols-6 gap-3 items-end text-xs">
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Status Agenda</label>
+            <select id="gradeStatus" class="w-full surface-card rounded-xl px-2.5 py-2">
+              <option value="aberta">Aberta</option>
+              <option value="fechada">Fechada</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Início</label>
+            <input type="time" id="gradeInicio" value="07:00" class="w-full surface-card rounded-xl px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Fim</label>
+            <input type="time" id="gradeFim" value="17:00" class="w-full surface-card rounded-xl px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Almoço (Início - Fim)</label>
+            <div class="flex gap-1">
+              <input type="time" id="gradeAlmocoIni" value="12:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
+              <input type="time" id="gradeAlmocoFim" value="13:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Corte + Intervalo (min)</label>
+            <div class="flex gap-1">
+              <input type="number" id="gradeDuracao" value="40" min="10" step="5" title="Duração corte" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+              <input type="number" id="gradeIntervalo" value="10" min="0" step="5" title="Intervalo entre cortes" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+            </div>
+          </div>
+          <button onclick="salvarGradeBarbeiro()" class="btn-grad-amber rounded-xl px-3 py-2.5 font-semibold">
+            Salvar Grade
+          </button>
+        </div>
+
+        <!-- Novo agendamento / encaixe -->
+        <form onsubmit="criarAgendamento(event)" class="surface-soft rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Cliente</label>
+            <select id="agClienteId" required class="w-full surface-card rounded-xl px-2.5 py-2"></select>
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Serviço / Plano</label>
+            <input type="text" id="agServico" placeholder="Ex.: Corte + Barba ou Plano Mensal" required class="w-full surface-card rounded-xl px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Horário</label>
+            <input type="time" id="agHora" required class="w-full surface-card rounded-xl px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Valor (R$)</label>
+            <input type="number" id="agValor" step="0.01" min="0" value="50.00" required class="w-full surface-card rounded-xl px-2.5 py-2" />
+          </div>
+          <label class="flex items-center gap-2 py-2 cursor-pointer">
+            <input type="checkbox" id="agEncaixe" class="rounded" />
+            <span>Encaixe</span>
+          </label>
+          <button type="submit" class="btn-grad-emerald rounded-xl px-3 py-2.5 font-semibold">
+            Agendar / Encaixar
+          </button>
+        </form>
+
+        <div id="agendaLista" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- COMISSOES -->
+    <section id="tab-comissoes" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Comissões de Serviços e Produtos</h2>
+            <p class="text-xs text-[var(--text-muted)]">Filtre por status, período ou profissional, veja o resumo diário e dê baixa com integração ao Caixa e Financeiro.</p>
+          </div>
+          <button onclick="abrirModalPagamentoComissao()" class="btn-grad-emerald rounded-xl px-4 py-2.5 text-xs font-bold shadow">
+            Pagar Comissão
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+          <select id="comFiltroStatus" onchange="renderComissoes()" class="surface-soft rounded-xl px-3 py-2">
+            <option value="a_pagar">A Pagar</option>
+            <option value="paga">Pagas</option>
+            <option value="todas">Todas</option>
+          </select>
+          <select id="comFiltroProf" onchange="renderComissoes()" class="surface-soft rounded-xl px-3 py-2">
+            <option value="">Todos os profissionais</option>
+          </select>
+          <input type="date" id="comDataIni" onchange="renderComissoes()" class="surface-soft rounded-xl px-3 py-2" />
+          <input type="date" id="comDataFim" onchange="renderComissoes()" class="surface-soft rounded-xl px-3 py-2" />
+          <div class="surface-soft rounded-xl px-3 py-2 flex items-center justify-between">
+            <span>Selecionadas:</span>
+            <strong id="comTotalSelecionado" class="text-emerald-400">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div id="comResumoDiario" class="flex flex-wrap gap-2 text-xs"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-color)] text-[var(--text-muted)]">
+                <th class="py-2 px-2"><input type="checkbox" id="comSelectAll" onchange="toggleSelectAllComissoes(this.checked)" /></th>
+                <th class="py-2 px-2">Data</th>
+                <th class="py-2 px-2">Profissional</th>
+                <th class="py-2 px-2">Serviço / Produto</th>
+                <th class="py-2 px-2">Valor Serviço/Item</th>
+                <th class="py-2 px-2">%</th>
+                <th class="py-2 px-2">Comissão</th>
+                <th class="py-2 px-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="comissoesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANO DE CONTAS -->
+    <section id="tab-planocontas" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Plano de Contas (2 Níveis)</h2>
+        <p class="text-xs text-[var(--text-muted)]">Nível 1: 1. RECEITAS e 2. DESPESAS. Contas já utilizadas em lançamentos pagos não podem ser excluídas, apenas inativadas.</p>
+
+        <form onsubmit="salvarContaPlano(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+          <div>
+            <label class="block text-[var(--text-muted)] mb-1">Nível 1 (Grupo)</label>
+            <select id="pcGrupo" class="w-full surface-soft rounded-xl px-3 py-2">
+              <option value="1. RECEITAS">1. RECEITAS</option>
+              <option value="2. DESPESAS">2. DESPESAS</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[var(--text-muted)] mb-1">Nível 2 (Nome da Conta)</label>
+            <input type="text" id="pcNome" placeholder="Ex.: Cortes Avulsos, Planos Mensais, Aluguel, Produtos Barbearia..." required class="w-full surface-soft rounded-xl px-3 py-2" />
+          </div>
+          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Conta</button>
+        </form>
+
+        <div id="planoContasLista" class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- CLIENTES -->
+    <section id="tab-clientes" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Clientes</h2>
+        <form onsubmit="salvarCliente(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs items-end">
+          <input type="text" id="cliNome" placeholder="Nome completo" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="tel" id="cliWhatsapp" placeholder="WhatsApp (DDD + número)" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="text" id="cliPlano" placeholder="Plano mensal (opcional)" class="surface-soft rounded-xl px-3 py-2" />
+          <label class="surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2">
+            <span id="cliFotoLabel" class="truncate">Foto (Câmera / WhatsApp)</span>
+            <input type="file" id="cliFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'cliFotoUrl', 'cliFotoLabel')" />
+            <span class="text-amber-400 font-semibold">Upload</span>
+          </label>
+          <input type="hidden" id="cliFotoUrl" />
+          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Cadastrar Cliente</button>
+        </form>
+        <div id="clientesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- FORNECEDORES -->
+    <section id="tab-fornecedores" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Fornecedores</h2>
+        <form onsubmit="salvarFornecedor(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+          <input type="text" id="forNome" placeholder="Razão Social / Fantasia" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="text" id="forCnpj" placeholder="CNPJ / CPF" class="surface-soft rounded-xl px-3 py-2" />
+          <input type="tel" id="forWhatsapp" placeholder="Telefone / WhatsApp" class="surface-soft rounded-xl px-3 py-2" />
+          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Fornecedor</button>
+        </form>
+        <div id="fornecedoresLista" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- PROFISSIONAIS -->
+    <section id="tab-profissionais" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Profissionais / Barbeiros</h2>
+        <form onsubmit="salvarProfissional(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
+          <input type="text" id="profNome" placeholder="Nome do barbeiro" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="tel" id="profTelefone" placeholder="Telefone / WhatsApp" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="number" id="profComServ" placeholder="% Comissão Serviço" step="0.5" min="0" max="100" value="50" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="number" id="profComProd" placeholder="% Comissão Produto" step="0.5" min="0" max="100" value="15" required class="surface-soft rounded-xl px-3 py-2" />
+          <label class="surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2">
+            <span id="profFotoLabel" class="truncate">Foto perfil</span>
+            <input type="file" id="profFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'profFotoUrl', 'profFotoLabel')" />
+            <span class="text-amber-400 font-semibold">Upload</span>
+          </label>
+          <input type="hidden" id="profFotoUrl" />
+          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Profissional</button>
+        </form>
+        <div id="profissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- ESTOQUE & NF -->
+    <section id="tab-estoque" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Cadastro de Produtos &amp; Entrada de Nota Fiscal</h2>
+        <form onsubmit="salvarProduto(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
+          <input type="text" id="prodNome" placeholder="Ex.: Óleo para barba, Pomada, Shampoo..." required class="surface-soft rounded-xl px-3 py-2 lg:col-span-2" />
+          <input type="number" id="prodPrecoVenda" placeholder="Preço Venda (R$)" step="0.01" min="0" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="number" id="prodEstoqueInicial" placeholder="Qtd Estoque" min="0" value="0" required class="surface-soft rounded-xl px-3 py-2" />
+          <label class="surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2">
+            <span id="prodFotoLabel" class="truncate">Foto produto</span>
+            <input type="file" id="prodFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'prodFotoUrl', 'prodFotoLabel')" />
+            <span class="text-amber-400 font-semibold">Upload</span>
+          </label>
+          <input type="hidden" id="prodFotoUrl" />
+          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Cadastrar Produto</button>
+        </form>
+
+        <hr class="border-[var(--border-color)]" />
+
+        <h3 class="font-bold text-sm">Lançar Nota Fiscal de Compra (À Vista ou a Prazo com Parcelas Editáveis)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
+          <select id="nfFornecedor" class="surface-soft rounded-xl px-3 py-2"></select>
+          <select id="nfProduto" class="surface-soft rounded-xl px-3 py-2"></select>
+          <input type="number" id="nfQtd" placeholder="Quantidade NF" min="1" value="10" class="surface-soft rounded-xl px-3 py-2" />
+          <input type="number" id="nfValorTotal" placeholder="Valor Total NF (R$)" step="0.01" min="0.01" value="350.00" class="surface-soft rounded-xl px-3 py-2" />
+          <select id="nfCondicao" onchange="gerarPreviaParcelasNF()" class="surface-soft rounded-xl px-3 py-2">
+            <option value="1">À Vista (1x)</option>
+            <option value="2">A Prazo — 2x</option>
+            <option value="3">A Prazo — 3x</option>
+            <option value="4">A Prazo — 4x</option>
+            <option value="6">A Prazo — 6x</option>
+          </select>
+          <button type="button" onclick="gerarPreviaParcelasNF()" class="btn-grad-sky rounded-xl px-3 py-2.5 font-semibold">Gerar Parcelas</button>
+        </div>
+
+        <div id="nfParcelasContainer" class="space-y-2 text-xs"></div>
+        <button type="button" onclick="confirmarEntradaNF()" class="btn-grad-emerald rounded-xl px-4 py-2.5 text-xs font-bold">
+          Confirmar Entrada da NF, Atualizar Estoque e Gerar Financeiro
+        </button>
+
+        <div id="produtosGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs pt-2"></div>
+      </div>
+    </section>
+
+    <!-- VENDAS & PLANOS -->
+    <section id="tab-vendas" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Vendas de Produtos e Planos Mensais</h2>
+        <form onsubmit="registrarVenda(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-xs items-end">
+          <select id="vendaTipo" onchange="toggleVendaCampos()" class="surface-soft rounded-xl px-3 py-2">
+            <option value="produto">Produto da Loja</option>
+            <option value="plano">Plano Mensal (Corte/Barba)</option>
+          </select>
+          <select id="vendaProdutoId" class="surface-soft rounded-xl px-3 py-2"></select>
+          <input type="text" id="vendaPlanoDesc" placeholder="Nome do plano (Ex.: Plano Corte + Barba Mensal)" class="hidden surface-soft rounded-xl px-3 py-2" />
+          <select id="vendaProfId" class="surface-soft rounded-xl px-3 py-2"></select>
+          <input type="number" id="vendaQtd" min="1" value="1" class="surface-soft rounded-xl px-3 py-2" />
+          <input type="number" id="vendaValorUnit" step="0.01" min="0" placeholder="Valor (R$)" class="surface-soft rounded-xl px-3 py-2" />
+          <button type="submit" class="btn-grad-emerald rounded-xl px-4 py-2.5 font-semibold">Finalizar Venda</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- CAIXA & FINANCEIRO -->
+    <section id="tab-caixa" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-lg font-bold">Caixa Diário</h2>
+        <div id="caixaLista" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <section id="tab-financeiro" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-3">
+        <h2 class="text-lg font-bold">Financeiro (Contas a Receber / Pagar / Baixas)</h2>
+        <div id="financeiroLista" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- WHATSAPP -->
+    <section id="tab-whatsapp" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Mensagens de WhatsApp Configuráveis</h2>
+        <p class="text-xs text-[var(--text-muted)]">Edite os textos com emojis e variáveis <code>{cliente}</code>, <code>{data}</code>, <code>{hora}</code>, <code>{servico}</code> e <code>{empresa}</code> sem precisar acionar o desenvolvedor.</p>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold mb-1">Lembrete de Agendamento (Agenda)</label>
+            <textarea id="tplLembreteAgenda" rows="3" class="w-full surface-soft rounded-xl p-3"></textarea>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Confirmação de Plano Mensal / Venda</label>
+            <textarea id="tplConfirmacaoVenda" rows="3" class="w-full surface-soft rounded-xl p-3"></textarea>
+          </div>
+          <button onclick="salvarTemplatesWhatsApp()" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Modelos de Mensagem</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MASTER / EMPRESA -->
+    <section id="tab-master" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <h2 class="text-lg font-bold">Acesso Master (MAAF SISTEMAS) &amp; Dados da Empresa</h2>
+        <p class="text-xs text-[var(--text-muted)]">Crie novas empresas no sistema multiempresa e configure a logo da barbearia utilizada nos recibos e relatórios.</p>
+
+        <form onsubmit="criarNovaEmpresaMaster(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs items-end">
+          <input type="text" id="masterEmpresaId" placeholder="ID único (ex.: barbearia_centro)" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="text" id="masterEmpresaNome" placeholder="Nome da Barbearia" required class="surface-soft rounded-xl px-3 py-2" />
+          <input type="text" id="masterEmpresaPin" placeholder="PIN inicial do gestor (4 dígitos)" maxlength="6" required class="surface-soft rounded-xl px-3 py-2" />
+          <button type="submit" class="btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Criar Empresa</button>
+        </form>
+
+        <hr class="border-[var(--border-color)]" />
+
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <img id="empConfigLogoPreview" src="./logo.png" alt="Logo Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-16 h-16 rounded-2xl object-cover surface-soft" />
+          <label class="surface-soft rounded-xl px-4 py-2.5 cursor-pointer font-semibold">
+            Alterar Logo da Empresa (Recibos e Relatórios)
+            <input type="file" accept="image/*" class="hidden" onchange="atualizarLogoEmpresa(this)" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Pagamento de Comissão -->
+  <div id="modalPagamentoComissao" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
+      <h3 class="text-base font-bold">Pagamento / Provisão de Comissão</h3>
+      <p>Total selecionado: <strong id="modalComTotal" class="text-emerald-400 text-sm">R$ 0,00</strong></p>
+
+      <div>
+        <label class="block text-[var(--text-muted)] mb-1">Ação</label>
+        <select id="modalComModo" onchange="toggleModalComModo()" class="w-full surface-soft rounded-xl px-3 py-2">
+          <option value="ato">Pagar no ato (lança no Caixa e grava no Financeiro)</option>
+          <option value="depois">Pagar depois / Provisionar vencimento</option>
+        </select>
+      </div>
+
+      <div id="modalComCamposAto" class="space-y-3">
+        <div>
+          <label class="block text-[var(--text-muted)] mb-1">Forma de Pagamento</label>
+          <select id="modalComForma" class="w-full surface-soft rounded-xl px-3 py-2">
+            <option value="Pix">Pix</option>
+            <option value="Cartão de Crédito">Cartão de Crédito</option>
+            <option value="Cartão de Débito">Cartão de Débito</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Transferência">Transferência</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--text-muted)] mb-1">Data da Baixa</label>
+          <input type="date" id="modalComDataBaixa" class="w-full surface-soft rounded-xl px-3 py-2" />
+        </div>
+      </div>
+
+      <div id="modalComCamposDepois" class="hidden">
+        <label class="block text-[var(--text-muted)] mb-1">Data de Vencimento</label>
+        <input type="date" id="modalComVencimento" class="w-full surface-soft rounded-xl px-3 py-2" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="fecharModalPagamentoComissao()" class="surface-soft rounded-xl px-4 py-2">Cancelar</button>
+        <button onclick="confirmarPagamentoComissao()" class="btn-grad-emerald rounded-xl px-4 py-2 font-bold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Acesso / Master -->
+  <div id="modalLogin" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-sm w-full p-5 space-y-4 text-xs">
+      <h3 class="text-base font-bold">Acesso ao Sistema</h3>
+      <p class="text-[var(--text-muted)]">Entre com o PIN da barbearia ou use o acesso Master da MAAF SISTEMAS.</p>
+      <input type="password" id="loginPinInput" placeholder="PIN da empresa ou senha Master" class="w-full surface-soft rounded-xl px-3 py-2.5" />
+      <div class="flex justify-end gap-2">
+        <button onclick="document.getElementById('modalLogin').classList.add('hidden')" class="surface-soft rounded-xl px-4 py-2">Fechar</button>
+        <button onclick="efetuarLogin()" class="btn-grad-amber rounded-xl px-4 py-2 font-bold">Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      empresaId: localStorage.getItem("maafbarber_empresa") || "barbearia_demo",
+      role: localStorage.getItem("maafbarber_role") || "gestor",
+      empresas: [],
+      empresaAtual: {
+        nome: "MAAF BARBER",
+        logoUrl: "./logo.png",
+        pin: "1234",
+        templates: {
+          lembrete: "💈 Olá {cliente}! Passando para lembrar do seu horário na *{empresa}* em *{data}* às *{hora}* ({servico}). Te esperamos! ✂️🔥",
+          venda: "💈 Valeu, {cliente}! Confirmamos seu registro de *{servico}* na *{empresa}*. Tamo junto! ✂️"
+        }
+      },
+      clientes: [],
+      fornecedores: [],
+      profissionais: [],
+      produtos: [],
+      agendamentos: [],
+      comissoes: [],
+      planoContas: [],
+      lancamentos: [],
+      nfParcelas: [],
+      charts: {}
+    };
+
+    const fmtBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    // Zoom em 1 clique / retorna no 2º clique
+    window.toggleZoom = function (imgEl) {
+      if (!imgEl) return;
+      document.querySelectorAll(".zoomable-photo.is-zoomed").forEach((el) => {
+        if (el !== imgEl) el.classList.remove("is-zoomed");
+      });
+      imgEl.classList.toggle("is-zoomed");
+    };
+
+    window.toggleTheme = function () {
+      const html = document.documentElement;
+      const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+    };
+
+    window.setTab = function (tabName) {
+      if (tabName === "master" && state.role !== "master") {
+        alert("Apenas o acesso Master da MAAF SISTEMAS pode criar novas empresas.");
+        return;
+      }
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById("tab-" + tabName)?.classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach((b) => {
+        const active = b.dataset.tab === tabName;
+        b.className = "nav-btn px-3 py-2 rounded-xl whitespace-nowrap " + (active ? "btn-grad-amber font-bold" : "surface-soft");
+      });
+      if (tabName === "bi") renderCharts();
+    };
+
+    window.openLoginModal = function () {
+      document.getElementById("modalLogin").classList.remove("hidden");
+    };
+
+    window.efetuarLogin = function () {
+      const val = document.getElementById("loginPinInput").value.trim();
+      if (val === "MAAF@MASTER2026" || val === "master") {
+        state.role = "master";
+        localStorage.setItem("maafbarber_role", "master");
+        alert("Acesso Master ativado!");
+      } else if (val === (state.empresaAtual.pin || "1234")) {
+        state.role = "gestor";
+        localStorage.setItem("maafbarber_role", "gestor");
+        alert("Acesso de Gestor liberado!");
+      } else {
+        alert("PIN ou senha Master inválido.");
+        return;
+      }
+      document.getElementById("modalLogin").classList.add("hidden");
+      document.getElementById("loginPinInput").value = "";
+    };
+
+    // Upload Cloudinary
+    window.handleFileUpload = async function (input, targetInputId, labelId) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const { CLOUDINARY_CLOUD, CLOUDINARY_PRESET } = window.MAAF_ENV;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_PRESET);
+      formData.append("folder", `maaf_barber/${state.empresaId}`);
+
+      document.getElementById(labelId).textContent = "Enviando...";
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+      if (data.secure_url) {
+        document.getElementById(targetInputId).value = data.secure_url;
+        document.getElementById(labelId).textContent = "Foto enviada ✓";
+      } else {
+        document.getElementById(labelId).textContent = "Erro no upload";
+      }
+    };
+
+    window.atualizarLogoEmpresa = async function (input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const { db, doc, updateDoc, CLOUDINARY_CLOUD, CLOUDINARY_PRESET } = window.MAAF_ENV;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CLOUDINARY_PRESET);
+      formData.append("folder", `maaf_barber/${state.empresaId}/logo`);
+
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/image/upload`, { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.secure_url) {
+        await updateDoc(doc(db, "empresas", state.empresaId), { logoUrl: data.secure_url });
+        alert("Logo da empresa atualizada para recibos e relatórios!");
+      }
+    };
+
+    window.criarNovaEmpresaMaster = async function (e) {
+      e.preventDefault();
+      if (state.role !== "master") return alert("Acesso restrito ao Master.");
+      const { db, doc, setDoc } = window.MAAF_ENV;
+      const id = document.getElementById("masterEmpresaId").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const nome = document.getElementById("masterEmpresaNome").value.trim();
+      const pin = document.getElementById("masterEmpresaPin").value.trim() || "1234";
+
+      await setDoc(doc(db, "empresas", id), {
+        nome,
+        pin,
+        ativa: true,
+        logoUrl: "./logo.png",
+        templates: state.empresaAtual.templates
+      });
+      state.empresaId = id;
+      localStorage.setItem("maafbarber_empresa", id);
+      alert(`Empresa "${nome}" criada com sucesso!`);
+      e.target.reset();
+    };
+
+    window.switchEmpresaContext = function (novoId) {
+      if (!novoId) return;
+      state.empresaId = novoId;
+      localStorage.setItem("maafbarber_empresa", novoId);
+      initEmpresaListeners();
+    };
+
+    // Plano de contas padrão de barbearia
+    async function garantirPlanoContasPadrao() {
+      const { db, collection, query, where, getDocs, addDoc } = window.MAAF_ENV;
+      const q = query(collection(db, "planoContas"), where("empresaId", "==", state.empresaId));
+      const snap = await getDocs(q);
+      if (!snap.empty) return;
+
+      const padrao = [
+        { grupo: "1. RECEITAS", nome: "Cortes Avulsos", ativa: true },
+        { grupo: "1. RECEITAS", nome: "Barba & Acabamento", ativa: true },
+        { grupo: "1. RECEITAS", nome: "Planos Mensais", ativa: true },
+        { grupo: "1. RECEITAS", nome: "Venda de Produtos (Óleo, Pomada, Shampoo)", ativa: true },
+        { grupo: "2. DESPESAS", nome: "Comissões de Barbeiros", ativa: true },
+        { grupo: "2. DESPESAS", nome: "Compras de Estoque / Nota Fiscal", ativa: true },
+        { grupo: "2. DESPESAS", nome: "Aluguel & Condomínio", ativa: true },
+        { grupo: "2. DESPESAS", nome: "Energia, Água & Internet", ativa: true }
+      ];
+      for (const item of padrao) {
+        await addDoc(collection(db, "planoContas"), { ...item, empresaId: state.empresaId });
+      }
+    }
+
+    window.salvarContaPlano = async function (e) {
+      e.preventDefault();
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "planoContas"), {
+        empresaId: state.empresaId,
+        grupo: document.getElementById("pcGrupo").value,
+        nome: document.getElementById("pcNome").value.trim(),
+        ativa: true
+      });
+      e.target.reset();
+    };
+
+    window.inativarOuExcluirConta = async function (contaId) {
+      const { db, doc, updateDoc, deleteDoc } = window.MAAF_ENV;
+      const jaUsadaPaga = state.lancamentos.some((l) => l.contaId === contaId && l.status === "pago");
+      if (jaUsadaPaga) {
+        await updateDoc(doc(db, "planoContas", contaId), { ativa: false });
+        alert("Conta já utilizada em lançamento pago: marcada como INATIVA.");
+      } else {
+        await deleteDoc(doc(db, "planoContas", contaId));
+      }
+    };
+
+    function renderPlanoContas() {
+      const container = document.getElementById("planoContasLista");
+      if (!container) return;
+      const grupos = ["1. RECEITAS", "2. DESPESAS"];
+      container.innerHTML = grupos.map((g) => {
+        const contas = state.planoContas.filter((c) => c.grupo === g);
+        return `
+          <div class="surface-soft rounded-2xl p-3 space-y-2">
+            <h4 class="font-bold text-amber-400">${g}</h4>
+            ${contas.map((c) => `
+              <div class="flex items-center justify-between py-1.5 border-b border-[var(--border-color)]">
+                <span class="${c.ativa === false ? "line-through opacity-50" : ""}">${c.nome} ${c.ativa === false ? "(Inativa)" : ""}</span>
+                <button onclick="inativarOuExcluirConta('${c.id}')" class="px-2 py-1 rounded bg-rose-500/20 text-rose-300">
+                  ${state.lancamentos.some((l) => l.contaId === c.id && l.status === "pago") ? "Inativar" : "Excluir"}
+                </button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Cadastros: Cliente, Fornecedor, Profissional, Produto
+    window.salvarCliente = async function (e) {
+      e.preventDefault();
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "clientes"), {
+        empresaId: state.empresaId,
+        nome: document.getElementById("cliNome").value.trim(),
+        whatsapp: document.getElementById("cliWhatsapp").value.trim().replace(/\D/g, ""),
+        plano: document.getElementById("cliPlano").value.trim(),
+        fotoUrl: document.getElementById("cliFotoUrl").value || "./logo.png"
+      });
+      e.target.reset();
+      document.getElementById("cliFotoUrl").value = "";
+      document.getElementById("cliFotoLabel").textContent = "Foto (Câmera / WhatsApp)";
+    };
+
+    window.salvarFornecedor = async function (e) {
+      e.preventDefault();
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "fornecedores"), {
+        empresaId: state.empresaId,
+        nome: document.getElementById("forNome").value.trim(),
+        cnpj: document.getElementById("forCnpj").value.trim(),
+        whatsapp: document.getElementById("forWhatsapp").value.trim()
+      });
+      e.target.reset();
+    };
+
+    window.salvarProfissional = async function (e) {
+      e.preventDefault();
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "profissionais"), {
+        empresaId: state.empresaId,
+        nome: document.getElementById("profNome").value.trim(),
+        telefone: document.getElementById("profTelefone").value.trim(),
+        comissaoServico: Number(document.getElementById("profComServ").value || 50),
+        comissaoProduto: Number(document.getElementById("profComProd").value || 15),
+        fotoUrl: document.getElementById("profFotoUrl").value || "./logo.png",
+        grade: { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 40, intervalo: 10 }
+      });
+      e.target.reset();
+      document.getElementById("profFotoUrl").value = "";
+      document.getElementById("profFotoLabel").textContent = "Foto perfil";
+    };
+
+    window.salvarProduto = async function (e) {
+      e.preventDefault();
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "produtos"), {
+        empresaId: state.empresaId,
+        nome: document.getElementById("prodNome").value.trim(),
+        precoVenda: Number(document.getElementById("prodPrecoVenda").value || 0),
+        estoque: Number(document.getElementById("prodEstoqueInicial").value || 0),
+        fotoUrl: document.getElementById("prodFotoUrl").value || "./logo.png"
+      });
+      e.target.reset();
+      document.getElementById("prodFotoUrl").value = "";
+      document.getElementById("prodFotoLabel").textContent = "Foto produto";
+    };
+
+    // Agenda + WhatsApp
+    window.salvarGradeBarbeiro = async function () {
+      const profId = document.getElementById("agendaProfSelect").value;
+      if (!profId) return;
+      const { db, doc, updateDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "profissionais", profId), {
+        grade: {
+          status: document.getElementById("gradeStatus").value,
+          inicio: document.getElementById("gradeInicio").value,
+          fim: document.getElementById("gradeFim").value,
+          almocoIni: document.getElementById("gradeAlmocoIni").value,
+          almocoFim: document.getElementById("gradeAlmocoFim").value,
+          duracao: Number(document.getElementById("gradeDuracao").value || 40),
+          intervalo: Number(document.getElementById("gradeIntervalo").value || 10)
+        }
+      });
+      alert("Grade do profissional salva!");
+    };
+
+    window.criarAgendamento = async function (e) {
+      e.preventDefault();
+      const profId = document.getElementById("agendaProfSelect").value;
+      const prof = state.profissionais.find((p) => p.id === profId);
+      const cli = state.clientes.find((c) => c.id === document.getElementById("agClienteId").value);
+      const hora = document.getElementById("agHora").value;
+      const encaixe = document.getElementById("agEncaixe").checked;
+      const data = document.getElementById("agendaData").value;
+      const valor = Number(document.getElementById("agValor").value || 0);
+      const servico = document.getElementById("agServico").value.trim();
+
+      if (!prof || !cli) return alert("Cadastre e selecione cliente e profissional.");
+      const grade = prof.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00" };
+      if (grade.status === "fechada" && !encaixe) {
+        return alert("A agenda deste barbeiro está fechada para esta data. Marque 'Encaixe' se desejar forçar.");
+      }
+      if (!encaixe && hora >= grade.almocoIni && hora < grade.almocoFim) {
+        return alert("Horário dentro do intervalo de almoço bloqueado. Marque 'Encaixe' para liberar.");
+      }
+
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "agendamentos"), {
+        empresaId: state.empresaId,
+        profissionalId: prof.id,
+        profissionalNome: prof.nome,
+        clienteId: cli.id,
+        clienteNome: cli.nome,
+        clienteWhatsapp: cli.whatsapp,
+        data,
+        hora,
+        servico,
+        valor,
+        encaixe
+      });
+
+      const perc = Number(prof.comissaoServico || 50);
+      await addDoc(collection(db, "comissoes"), {
+        empresaId: state.empresaId,
+        data,
+        profissionalId: prof.id,
+        profissionalNome: prof.nome,
+        descricao: `Serviço: ${servico} (${cli.nome})`,
+        valorBase: valor,
+        percentual: perc,
+        valorComissao: Number(((valor * perc) / 100).toFixed(2)),
+        status: "a_pagar"
+      });
+
+      e.target.reset();
+    };
+
+    window.enviarWhatsAppAgendamento = function (agId) {
+      const ag = state.agendamentos.find((a) => a.id === agId);
+      if (!ag) return;
+      const tpl = state.empresaAtual.templates?.lembrete ||
+        "💈 Olá {cliente}! Lembrete do seu horário na *{empresa}* em *{data}* às *{hora}* ({servico}). ✂️";
+      const msg = tpl
+        .replaceAll("{cliente}", ag.clienteNome)
+        .replaceAll("{empresa}", state.empresaAtual.nome || "MAAF BARBER")
+        .replaceAll("{data}", ag.data.split("-").reverse().join("/"))
+        .replaceAll("{hora}", ag.hora)
+        .replaceAll("{servico}", ag.servico);
+      const phone = (ag.clienteWhatsapp || "").replace(/\D/g, "");
+      window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+    };
+
+    function renderAgenda() {
+      const dataInput = document.getElementById("agendaData");
+      if (!dataInput.value) dataInput.value = new Date().toISOString().slice(0, 10);
+      const profId = document.getElementById("agendaProfSelect").value;
+      const prof = state.profissionais.find((p) => p.id === profId);
+
+      if (prof?.grade) {
+        document.getElementById("gradeStatus").value = prof.grade.status || "aberta";
+        document.getElementById("gradeInicio").value = prof.grade.inicio || "07:00";
+        document.getElementById("gradeFim").value = prof.grade.fim || "17:00";
+        document.getElementById("gradeAlmocoIni").value = prof.grade.almocoIni || "12:00";
+        document.getElementById("gradeAlmocoFim").value = prof.grade.almocoFim || "13:00";
+        document.getElementById("gradeDuracao").value = prof.grade.duracao || 40;
+        document.getElementById("gradeIntervalo").value = prof.grade.intervalo || 10;
+      }
+
+      const itens = state.agendamentos
+        .filter((a) => (!profId || a.profissionalId === profId) && a.data === dataInput.value)
+        .sort((a, b) => a.hora.localeCompare(b.hora));
+
+      document.getElementById("agendaLista").innerHTML = itens.length ? itens.map((a) => `
+        <div class="surface-soft rounded-2xl p-3 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-amber-400">${a.hora} ${a.encaixe ? '<span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">ENCAIXE</span>' : ""}</span>
+            <span class="font-semibold">${fmtBRL(a.valor)}</span>
+          </div>
+          <p class="font-bold">${a.clienteNome}</p>
+          <p class="text-[var(--text-muted)]">${a.servico} • ${a.profissionalNome}</p>
+          <button onclick="enviarWhatsAppAgendamento('${a.id}')" class="btn-grad-emerald w-full rounded-xl py-2 font-semibold">
+            Enviar Lembrete WhatsApp 💬
+          </button>
+        </div>
+      `).join("") : `<p class="text-xs text-[var(--text-muted)] col-span-full">Nenhum horário agendado nesta data.</p>`;
+    }
+
+    // Comissões + Pagamento no Ato ou Provisionamento
+    let comissoesSelecionadas = new Set();
+
+    window.toggleSelectAllComissoes = function (checked) {
+      comissoesSelecionadas.clear();
+      if (checked) {
+        getComissoesFiltradas().forEach((c) => {
+          if (c.status === "a_pagar") comissoesSelecionadas.add(c.id);
+        });
+      }
+      renderComissoes();
+    };
+
+    window.toggleComissaoCheck = function (id, checked) {
+      if (checked) comissoesSelecionadas.add(id);
+      else comissoesSelecionadas.delete(id);
+      atualizarSomaComissoesSelecionadas();
+    };
+
+    function getComissoesFiltradas() {
+      const st = document.getElementById("comFiltroStatus")?.value || "a_pagar";
+      const prof = document.getElementById("comFiltroProf")?.value || "";
+      const dIni = document.getElementById("comDataIni")?.value || "";
+      const dFim = document.getElementById("comDataFim")?.value || "";
+      return state.comissoes.filter((c) => {
+        if (st !== "todas" && c.status !== st) return false;
+        if (prof && c.profissionalId !== prof) return false;
+        if (dIni && c.data < dIni) return false;
+        if (dFim && c.data > dFim) return false;
+        return true;
+      });
+    }
+
+    function atualizarSomaComissoesSelecionadas() {
+      const total = state.comissoes
+        .filter((c) => comissoesSelecionadas.has(c.id))
+        .reduce((acc, c) => acc + Number(c.valorComissao || 0), 0);
+      const el = document.getElementById("comTotalSelecionado");
+      if (el) el.textContent = fmtBRL(total);
+      return total;
+    }
+
+    function renderComissoes() {
+      const tbody = document.getElementById("comissoesTableBody");
+      if (!tbody) return;
+      const lista = getComissoesFiltradas();
+
+      // Resumo do dia por comissionado
+      const porDiaProf = {};
+      lista.forEach((c) => {
+        const key = `${c.data} — ${c.profissionalNome}`;
+        porDiaProf[key] = (porDiaProf[key] || 0) + Number(c.valorComissao || 0);
+      });
+      document.getElementById("comResumoDiario").innerHTML = Object.entries(porDiaProf).map(([k, v]) => `
+        <span class="surface-soft px-3 py-1.5 rounded-xl font-medium">${k}: <strong class="text-amber-400">${fmtBRL(v)}</strong></span>
+      `).join("");
+
+      tbody.innerHTML = lista.map((c) => `
+        <tr class="border-b border-[var(--border-color)]">
+          <td class="py-2 px-2">
+            ${c.status === "a_pagar" ? `<input type="checkbox" ${comissoesSelecionadas.has(c.id) ? "checked" : ""} onchange="toggleComissaoCheck('${c.id}', this.checked)" />` : "—"}
+          </td>
+          <td class="py-2 px-2">${c.data}</td>
+          <td class="py-2 px-2 font-semibold">${c.profissionalNome}</td>
+          <td class="py-2 px-2">${c.descricao}</td>
+          <td class="py-2 px-2">${fmtBRL(c.valorBase)}</td>
+          <td class="py-2 px-2">${c.percentual}%</td>
+          <td class="py-2 px-2 font-bold text-emerald-400">${fmtBRL(c.valorComissao)}</td>
+          <td class="py-2 px-2">${c.status === "paga" ? "Paga" : "A Pagar"}</td>
+        </tr>
+      `).join("");
+
+      atualizarSomaComissoesSelecionadas();
+    }
+
+    window.abrirModalPagamentoComissao = function () {
+      const total = atualizarSomaComissoesSelecionadas();
+      if (comissoesSelecionadas.size === 0 || total <= 0) {
+        return alert("Selecione ao menos uma comissão 'A Pagar' no grid.");
+      }
+      document.getElementById("modalComTotal").textContent = fmtBRL(total);
+      document.getElementById("modalComDataBaixa").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("modalComVencimento").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("modalPagamentoComissao").classList.remove("hidden");
+    };
+
+    window.fecharModalPagamentoComissao = function () {
+      document.getElementById("modalPagamentoComissao").classList.add("hidden");
+    };
+
+    window.toggleModalComModo = function () {
+      const modo = document.getElementById("modalComModo").value;
+      document.getElementById("modalComCamposAto").classList.toggle("hidden", modo !== "ato");
+      document.getElementById("modalComCamposDepois").classList.toggle("hidden", modo === "ato");
+    };
+
+    window.confirmarPagamentoComissao = async function () {
+      const { db, doc, updateDoc, collection, addDoc } = window.MAAF_ENV;
+      const modo = document.getElementById("modalComModo").value;
+      const total = atualizarSomaComissoesSelecionadas();
+      const contaComissao = state.planoContas.find((c) => c.nome.toLowerCase().includes("comiss"));
+
+      for (const id of comissoesSelecionadas) {
+        if (modo === "ato") {
+          await updateDoc(doc(db, "comissoes", id), {
+            status: "paga",
+            formaPagamento: document.getElementById("modalComForma").value,
+            dataBaixa: document.getElementById("modalComDataBaixa").value
+          });
+        } else {
+          await updateDoc(doc(db, "comissoes", id), {
+            vencimento: document.getElementById("modalComVencimento").value
+          });
+        }
+      }
+
+      if (modo === "ato") {
+        const dataBaixa = document.getElementById("modalComDataBaixa").value;
+        const forma = document.getElementById("modalComForma").value;
+        await addDoc(collection(db, "lancamentos"), {
+          empresaId: state.empresaId,
+          tipo: "saida",
+          origem: "caixa_comissao",
+          descricao: `Pagamento de Comissão (${forma})`,
+          valor: total,
+          data: dataBaixa,
+          formaPagamento: forma,
+          contaId: contaComissao?.id || "",
+          status: "pago"
+        });
+      } else {
+        await addDoc(collection(db, "lancamentos"), {
+          empresaId: state.empresaId,
+          tipo: "saida",
+          origem: "provisao_comissao",
+          descricao: "Provisão de Comissão",
+          valor: total,
+          data: document.getElementById("modalComVencimento").value,
+          status: "a_pagar",
+          contaId: contaComissao?.id || ""
+        });
+      }
+
+      comissoesSelecionadas.clear();
+      fecharModalPagamentoComissao();
+      alert("Operação de comissão registrada!");
+    };
+
+    // Estoque / NF com parcelas editáveis
+    window.gerarPreviaParcelasNF = function () {
+      const qtdParcelas = Number(document.getElementById("nfCondicao").value || 1);
+      const total = Number(document.getElementById("nfValorTotal").value || 0);
+      const base = new Date();
+      const valorParcela = Number((total / qtdParcelas).toFixed(2));
+      state.nfParcelas = Array.from({ length: qtdParcelas }, (_, idx) => {
+        const dt = new Date(base);
+        dt.setDate(dt.getDate() + idx * 30);
+        return {
+          parcela: idx + 1,
+          vencimento: dt.toISOString().slice(0, 10),
+          valor: idx === qtdParcelas - 1 ? Number((total - valorParcela * (qtdParcelas - 1)).toFixed(2)) : valorParcela
+        };
+      });
+      renderParcelasNF();
+    };
+
+    function renderParcelasNF() {
+      const div = document.getElementById("nfParcelasContainer");
+      if (!div) return;
+      div.innerHTML = state.nfParcelas.map((p, i) => `
+        <div class="flex flex-wrap items-center gap-2 surface-soft p-2 rounded-xl">
+          <span class="font-bold">Parcela ${p.parcela}</span>
+          <input type="date" value="${p.vencimento}" onchange="state.nfParcelas[${i}].vencimento = this.value" class="surface-card rounded-lg px-2 py-1" />
+          <input type="number" step="0.01" value="${p.valor}" onchange="state.nfParcelas[${i}].valor = Number(this.value)" class="surface-card rounded-lg px-2 py-1" />
+        </div>
+      `).join("");
+    }
+
+    window.confirmarEntradaNF = async function () {
+      if (!state.nfParcelas.length) gerarPreviaParcelasNF();
+      const prodId = document.getElementById("nfProduto").value;
+      const prod = state.produtos.find((p) => p.id === prodId);
+      const qtd = Number(document.getElementById("nfQtd").value || 0);
+      if (!prod || qtd <= 0) return alert("Selecione o produto e informe a quantidade da NF.");
+
+      const { db, doc, updateDoc, collection, addDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "produtos", prod.id), {
+        estoque: Number(prod.estoque || 0) + qtd
+      });
+
+      const contaEstoque = state.planoContas.find((c) => c.nome.toLowerCase().includes("estoque") || c.nome.toLowerCase().includes("nota"));
+      const aVista = state.nfParcelas.length === 1;
+
+      for (const p of state.nfParcelas) {
+        await addDoc(collection(db, "lancamentos"), {
+          empresaId: state.empresaId,
+          tipo: "saida",
+          origem: aVista ? "caixa_nf" : "contas_a_pagar_nf",
+          descricao: `NF ${prod.nome} (Qtd ${qtd}) — Parc. ${p.parcela}/${state.nfParcelas.length}`,
+          valor: Number(p.valor),
+          data: p.vencimento,
+          status: aVista ? "pago" : "a_pagar",
+          contaId: contaEstoque?.id || ""
+        });
+      }
+
+      state.nfParcelas = [];
+      renderParcelasNF();
+      alert("Nota Fiscal lançada, estoque atualizado e financeiro gerado!");
+    };
+
+    // Vendas de produtos e planos mensais
+    window.toggleVendaCampos = function () {
+      const isPlano = document.getElementById("vendaTipo").value === "plano";
+      document.getElementById("vendaProdutoId").classList.toggle("hidden", isPlano);
+      document.getElementById("vendaPlanoDesc").classList.toggle("hidden", !isPlano);
+    };
+
+    window.registrarVenda = async function (e) {
+      e.preventDefault();
+      const { db, doc, updateDoc, collection, addDoc } = window.MAAF_ENV;
+      const tipo = document.getElementById("vendaTipo").value;
+      const prof = state.profissionais.find((p) => p.id === document.getElementById("vendaProfId").value);
+      const qtd = Number(document.getElementById("vendaQtd").value || 1);
+      const unit = Number(document.getElementById("vendaValorUnit").value || 0);
+      const total = Number((qtd * unit).toFixed(2));
+      const hoje = new Date().toISOString().slice(0, 10);
+
+      let desc = "";
+      if (tipo === "produto") {
+        const prod = state.produtos.find((p) => p.id === document.getElementById("vendaProdutoId").value);
+        if (!prod) return alert("Cadastre um produto primeiro.");
+        await updateDoc(doc(db, "produtos", prod.id), { estoque: Math.max(0, Number(prod.estoque || 0) - qtd) });
+        desc = `Venda: ${prod.nome} (${qtd}x)`;
+        if (prof) {
+          const perc = Number(prof.comissaoProduto || 15);
+          await addDoc(collection(db, "comissoes"), {
+            empresaId: state.empresaId,
+            data: hoje,
+            profissionalId: prof.id,
+            profissionalNome: prof.nome,
+            descricao: `Produto: ${prod.nome} (${qtd}x)`,
+            valorBase: total,
+            percentual: perc,
+            valorComissao: Number(((total * perc) / 100).toFixed(2)),
+            status: "a_pagar"
+          });
+        }
+      } else {
+        desc = `Plano Mensal: ${document.getElementById("vendaPlanoDesc").value.trim() || "Corte & Barba"}`;
+      }
+
+      const contaReceita = state.planoContas.find((c) => c.grupo === "1. RECEITAS");
+      await addDoc(collection(db, "lancamentos"), {
+        empresaId: state.empresaId,
+        tipo: "entrada",
+        origem: "caixa_venda",
+        descricao: desc,
+        valor: total,
+        data: hoje,
+        status: "pago",
+        contaId: contaReceita?.id || ""
+      });
+
+      const tpl = state.empresaAtual.templates?.venda;
+      if (tpl) {
+        const msg = tpl.replaceAll("{cliente}", "Cliente").replaceAll("{empresa}", state.empresaAtual.nome || "MAAF BARBER").replaceAll("{servico}", desc);
+        if (confirm(`Venda registrada! Deseja abrir o WhatsApp para enviar confirmação?\n\n${msg}`)) {
+          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+      }
+      e.target.reset();
+    };
+
+    // Renderizações gerais
+    function renderSelectsAndCards() {
+      // Clientes
+      const cliSel = document.getElementById("agClienteId");
+      if (cliSel) cliSel.innerHTML = state.clientes.map((c) => `<option value="${c.id}">${c.nome}</option>`).join("");
+      const cliGrid = document.getElementById("clientesGrid");
+      if (cliGrid) cliGrid.innerHTML = state.clientes.map((c) => `
+        <div class="surface-soft rounded-2xl p-3 flex items-center gap-3">
+          <img src="${c.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-12 h-12 rounded-xl object-cover shrink-0" />
+          <div class="min-w-0">
+            <p class="font-bold truncate">${c.nome}</p>
+            <p class="text-[var(--text-muted)]">WA: ${c.whatsapp || "-"}</p>
+            ${c.plano ? `<p class="text-amber-400 truncate">${c.plano}</p>` : ""}
+          </div>
+        </div>
+      `).join("");
+
+      // Fornecedores
+      const nfFor = document.getElementById("nfFornecedor");
+      if (nfFor) nfFor.innerHTML = state.fornecedores.map((f) => `<option value="${f.id}">${f.nome}</option>`).join("");
+      const forList = document.getElementById("fornecedoresLista");
+      if (forList) forList.innerHTML = state.fornecedores.map((f) => `
+        <div class="surface-soft rounded-2xl p-3">
+          <p class="font-bold">${f.nome}</p>
+          <p class="text-[var(--text-muted)]">${f.cnpj || ""} • ${f.whatsapp || ""}</p>
+        </div>
+      `).join("");
+
+      // Profissionais
+      const agProf = document.getElementById("agendaProfSelect");
+      const comProf = document.getElementById("comFiltroProf");
+      const vendaProf = document.getElementById("vendaProfId");
+      const profOpts = state.profissionais.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("");
+      if (agProf && !agProf.value) agProf.innerHTML = profOpts;
+      if (comProf) comProf.innerHTML = `<option value="">Todos os profissionais</option>` + profOpts;
+      if (vendaProf) vendaProf.innerHTML = `<option value="">Sem comissão de venda</option>` + profOpts;
+
+      const profGrid = document.getElementById("profissionaisGrid");
+      if (profGrid) profGrid.innerHTML = state.profissionais.map((p) => `
+        <div class="surface-soft rounded-2xl p-3 flex items-center gap-3">
+          <img src="${p.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-12 h-12 rounded-xl object-cover shrink-0" />
+          <div>
+            <p class="font-bold">${p.nome}</p>
+            <p class="text-[var(--text-muted)]">${p.telefone || ""}</p>
+            <p class="text-amber-400">Comissão: ${p.comissaoServico}% serv. | ${p.comissaoProduto}% prod.</p>
+          </div>
+        </div>
+      `).join("");
+
+      // Produtos
+      const nfProd = document.getElementById("nfProduto");
+      const vendaProd = document.getElementById("vendaProdutoId");
+      const prodOpts = state.produtos.map((p) => `<option value="${p.id}">${p.nome} (${fmtBRL(p.precoVenda)})</option>`).join("");
+      if (nfProd) nfProd.innerHTML = prodOpts;
+      if (vendaProd) vendaProd.innerHTML = prodOpts;
+
+      const prodGrid = document.getElementById("produtosGrid");
+      if (prodGrid) prodGrid.innerHTML = state.produtos.map((p) => `
+        <div class="surface-soft rounded-2xl p-3 space-y-2">
+          <img src="${p.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-full h-28 rounded-xl object-cover" />
+          <p class="font-bold">${p.nome}</p>
+          <div class="flex justify-between text-[var(--text-muted)]">
+            <span>Venda: <strong class="text-emerald-400">${fmtBRL(p.precoVenda)}</strong></span>
+            <span>Estoque: <strong>${p.estoque}</strong></span>
+          </div>
+        </div>
+      `).join("");
+
+      // Caixa & Financeiro
+      const caixaEl = document.getElementById("caixaLista");
+      if (caixaEl) {
+        const pagos = state.lancamentos.filter((l) => l.status === "pago");
+        caixaEl.innerHTML = pagos.map((l) => `
+          <div class="surface-soft rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <p class="font-bold">${l.descricao}</p>
+              <p class="text-[var(--text-muted)]">${l.data} ${l.formaPagamento ? "• " + l.formaPagamento : ""}</p>
+            </div>
+            <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-400" : "text-rose-400"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
+          </div>
+        `).join("") || `<p class="text-[var(--text-muted)]">Sem lançamentos no caixa.</p>`;
+      }
+
+      const finEl = document.getElementById("financeiroLista");
+      if (finEl) {
+        finEl.innerHTML = state.lancamentos.map((l) => `
+          <div class="surface-soft rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <p class="font-bold">${l.descricao}</p>
+              <p class="text-[var(--text-muted)]">Data/Venc.: ${l.data} • Status: ${l.status}</p>
+            </div>
+            <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-400" : "text-rose-400"}">${fmtBRL(l.valor)}</span>
+          </div>
+        `).join("") || `<p class="text-[var(--text-muted)]">Sem registros financeiros.</p>`;
+      }
+
+      // KPIs
+      const mesAtual = new Date().toISOString().slice(0, 7);
+      const hoje = new Date().toISOString().slice(0, 10);
+      const fatMes = state.lancamentos.filter((l) => l.tipo === "entrada" && l.status === "pago" && (l.data || "").startsWith(mesAtual)).reduce((s, l) => s + Number(l.valor || 0), 0);
+      const comPend = state.comissoes.filter((c) => c.status === "a_pagar").reduce((s, c) => s + Number(c.valorComissao || 0), 0);
+      const cpAberta = state.lancamentos.filter((l) => l.tipo === "saida" && l.status === "a_pagar").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const agHoje = state.agendamentos.filter((a) => a.data === hoje).length;
+
+      document.getElementById("kpiFaturamento").textContent = fmtBRL(fatMes);
+      document.getElementById("kpiComissoesPendentes").textContent = fmtBRL(comPend);
+      document.getElementById("kpiContasPagar").textContent = fmtBRL(cpAberta);
+      document.getElementById("kpiAgendaHoje").textContent = String(agHoje);
+    }
+
+    function renderCharts() {
+      const ctx1 = document.getElementById("chartReceitasDespesas");
+      const ctx2 = document.getElementById("chartComissoesProf");
+      if (!ctx1 || !ctx2 || typeof Chart === "undefined") return;
+
+      const rec = state.lancamentos.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const desp = state.lancamentos.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
+
+      if (state.charts.rd) state.charts.rd.destroy();
+      state.charts.rd = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: ["Receitas", "Despesas"],
+          datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#10b981", "#f43f5e"] }]
+        },
+        options: { responsive: true }
+      });
+
+      const profMap = {};
+      state.comissoes.forEach((c) => {
+        profMap[c.profissionalNome] = (profMap[c.profissionalNome] || 0) + Number(c.valorComissao || 0);
+      });
+      if (state.charts.cp) state.charts.cp.destroy();
+      state.charts.cp = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(profMap).length ? Object.keys(profMap) : ["Sem dados"],
+          datasets: [{ data: Object.keys(profMap).length ? Object.values(profMap) : [1], backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#a855f7"] }]
+        },
+        options: { responsive: true }
+      });
+    }
+
+    window.salvarTemplatesWhatsApp = async function () {
+      const { db, doc, setDoc } = window.MAAF_ENV;
+      const templates = {
+        lembrete: document.getElementById("tplLembreteAgenda").value,
+        venda: document.getElementById("tplConfirmacaoVenda").value
+      };
+      await setDoc(doc(db, "empresas", state.empresaId), { templates }, { merge: true });
+      alert("Modelos de WhatsApp salvos!");
+    };
+
+    let unsubs = [];
+    async function initEmpresaListeners() {
+      unsubs.forEach((fn) => fn && fn());
+      unsubs = [];
+      const { db, collection, query, where, onSnapshot, doc } = window.MAAF_ENV;
+
+      await garantirPlanoContasPadrao();
+
+      unsubs.push(onSnapshot(doc(db, "empresas", state.empresaId), (snap) => {
+        if (snap.exists()) {
+          state.empresaAtual = { ...state.empresaAtual, ...snap.data() };
+          document.getElementById("activeEmpresaNome").textContent = state.empresaAtual.nome || "MAAF BARBER";
+          document.getElementById("activeEmpresaSub").textContent = `Unidade ativa: ${state.empresaId}`;
+          const logoUrl = state.empresaAtual.logoUrl || "./logo.png";
+          document.getElementById("headerCompanyLogo").src = logoUrl;
+          document.getElementById("empConfigLogoPreview").src = logoUrl;
+          document.getElementById("tplLembreteAgenda").value = state.empresaAtual.templates?.lembrete || "";
+          document.getElementById("tplConfirmacaoVenda").value = state.empresaAtual.templates?.venda || "";
+        }
+      }));
+
+      const cols = ["clientes", "fornecedores", "profissionais", "produtos", "agendamentos", "comissoes", "planoContas", "lancamentos"];
+      cols.forEach((colName) => {
+        const q = query(collection(db, colName), where("empresaId", "==", state.empresaId));
+        unsubs.push(onSnapshot(q, (snap) => {
+          state[colName] = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderSelectsAndCards();
+          renderPlanoContas();
+          renderAgenda();
+          renderComissoes();
+          renderCharts();
+        }));
+      });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      setTab("bi");
+      const timer = setInterval(() => {
+        if (window.MAAF_ENV) {
+          clearInterval(timer);
+          const { db, collection, onSnapshot } = window.MAAF_ENV;
+          onSnapshot(collection(db, "empresas"), (snap) => {
+            state.empresas = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+            const sel = document.getElementById("empresaSelector");
+            if (!state.empresas.length) {
+              sel.innerHTML = `<option value="${state.empresaId}">${state.empresaId}</option>`;
+            } else {
+              sel.innerHTML = state.empresas.map((e) => `<option value="${e.id}" ${e.id === state.empresaId ? "selected" : ""}>${e.nome || e.id}</option>`).join("");
+            }
+          });
+          initEmpresaListeners();
+        }
+      }, 150);
+    });
+  </script>
+</body>
+</html>
