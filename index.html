@@ -2217,7 +2217,7 @@
       const a = state.agendamentos.find((x) => x.id === id); if (!a) return;
       const tpl = state.empresaAtual?.templates?.lembrete || "💈 Olá {cliente}! Lembrete na *{empresa}* em *{data}* às *{hora}* ({servico}). ✂️";
       const msg = tpl.replaceAll("{cliente}", a.clienteNome).replaceAll("{empresa}", state.empresaAtual?.nome || "MAAF BARBER").replaceAll("{data}", a.data.split("-").reverse().join("/")).replaceAll("{hora}", a.hora).replaceAll("{servico}", a.servico);
-      window.open(`https://wa.me/55${String(a.clienteWhatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`, "_blank");
+      window.open(`https://api.whatsapp.com/send?phone=55${String(a.clienteWhatsapp || "").replace(/\D/g, "")}&text=${encodeURIComponent(msg)}`, "_blank");
     };
 
     let comissoesSelecionadas = new Set();
