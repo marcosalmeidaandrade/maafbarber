@@ -180,6 +180,16 @@
       height: 3px;
       background: var(--kpi-accent, #2563eb);
     }
+
+    .ag-draggable { cursor: grab; user-select: none; }
+    .ag-draggable:active { cursor: grabbing; }
+    .ag-dragging { opacity: 0.45; transform: scale(0.97); }
+    .drop-target-hover {
+      background: rgba(245, 158, 11, 0.18) !important;
+      outline: 2px dashed #d97706;
+      outline-offset: -2px;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -1188,7 +1198,7 @@
     const state = {
       autenticado: false, firebaseConectado: false, empresaId: "", role: null,
       usuarioAtivo: null, clienteAtivo: null, ultimoRecibo: null, editContext: null,
-      baixaFinId: null, renovacaoPendente: null, atendimentoFinalizandoId: null,
+      baixaFinId: null, renovacaoPendente: null, atendimentoFinalizandoId: null, dragAgendamentoId: null, movendoAgendamentoId: null,
       senhaProfManual: false, senhaEditProfManual: false,
       empresas: [], barbeirosLogin: [], empresaAtual: null,
       planos: [], clientes: [], fornecedores: [], profissionais: [], produtos: [],
@@ -1610,6 +1620,93 @@
       }
     };
 
+    // Arrastar e Soltar (PC) + Mover com 1 toque (Smartphone)
+    window.onDragStartAgendamento = function (ev, agId) {
+      state.dragAgendamentoId = agId;
+      if (ev.dataTransfer) {
+        ev.dataTransfer.setData("text/plain", agId);
+        ev.dataTransfer.effectAllowed = "move";
+      }
+      ev.currentTarget.classList.add("ag-dragging");
+    };
+
+    window.onDragEndAgendamento = function (ev) {
+      ev.currentTarget.classList.remove("ag-dragging");
+      document.querySelectorAll(".drop-target-hover").forEach((el) => el.classList.remove("drop-target-hover"));
+      state.dragAgendamentoId = null;
+    };
+
+    window.onDragOverSlot = function (ev) {
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+      ev.currentTarget.classList.add("drop-target-hover");
+    };
+
+    window.onDragLeaveSlot = function (ev) {
+      ev.currentTarget.classList.remove("drop-target-hover");
+    };
+
+    window.onDropAgendamentoSlot = async function (ev, destProfId, destHora) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove("drop-target-hover");
+      const agId = (ev.dataTransfer && ev.dataTransfer.getData("text/plain")) || state.dragAgendamentoId;
+      state.dragAgendamentoId = null;
+      if (!agId) return;
+      await moverAgendamentoParaSlot(agId, destProfId, destHora);
+    };
+
+    window.ativarMoverAgendamentoMobile = function (agId) {
+      if (state.movendoAgendamentoId === agId) {
+        state.movendoAgendamentoId = null;
+        showToast("Modo mover cancelado.", "warning");
+      } else {
+        state.movendoAgendamentoId = agId;
+        showToast("Toque no horário/profissional de destino para mover.", "warning");
+      }
+      renderAgenda();
+    };
+
+    window.onClickSlotAgenda = async function (profId, horaFaixa) {
+      if (state.role === "cliente") return;
+      if (state.movendoAgendamentoId) {
+        const agId = state.movendoAgendamentoId;
+        state.movendoAgendamentoId = null;
+        await moverAgendamentoParaSlot(agId, profId, horaFaixa);
+        return;
+      }
+      abrirModalNovoAgendamento(profId, horaFaixa, false);
+    };
+
+    window.moverAgendamentoParaSlot = async function (agId, destProfId, destHora) {
+      if (!state.empresaId || state.role === "cliente") return;
+      const ag = state.agendamentos.find((a) => a.id === agId);
+      const destProf = state.profissionais.find((p) => p.id === destProfId);
+      if (!ag || !destProf) return;
+      if (ag.status === "Finalizado") return showToast("Atendimentos finalizados não podem ser movidos.", "warning");
+      if (ag.profissionalId === destProf.id && String(ag.hora || "").slice(0, 5) === destHora) return;
+
+      const disp = checarProfissionalDisponivel(destProf, ag.data, destHora);
+      if (!disp.livre) {
+        return showToast(`Não foi possível mover: ${destProf.nome} às ${destHora} (${disp.motivo}).`, "warning");
+      }
+
+      const dur = Number(ag.duracaoMin || destProf.grade?.duracao || 30);
+      const novaHoraFim = somarMinutosHora(destHora, dur);
+      const { db, doc, updateDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "agendamentos", ag.id), {
+        profissionalId: destProf.id,
+        profissionalNome: destProf.nome,
+        hora: destHora,
+        horaFim: novaHoraFim
+      });
+
+      await registrarAuditoria(
+        "Agendamento movido (Arrastar e Soltar)",
+        `${ag.clienteNome} • De ${ag.profissionalNome} (${ag.hora}) para ${destProf.nome} (${destHora})`
+      );
+      showToast(`Movido para ${destProf.nome} às ${destHora}!`);
+    };
+
     function renderAgenda() {
       if (!state.autenticado) return;
       const inp = document.getElementById("agendaData");
@@ -1641,18 +1738,21 @@
           const sl = (slotsPorProf[p.id] || []).find((s) => s.hora === hf);
           const itens = agsDia.filter((a) => a.profissionalId === p.id && String(a.hora || "").slice(0, 5) === hf);
           if (sl?.isAlmoco && !itens.length) return `<div class="slot-almoco-hatch p-2 border-r last:border-r-0 border-[var(--border-color)] flex flex-col justify-center"><p class="font-bold text-xs text-[var(--text-muted)]">Almoço</p><p class="text-[10px] text-[var(--text-muted)]">${sl.hora}–${sl.horaFim}</p></div>`;
-          return `<div onclick="${state.role !== "cliente" ? `abrirModalNovoAgendamento('${p.id}','${hf}',false)` : ""}" class="p-1.5 border-r last:border-r-0 border-[var(--border-color)] space-y-1.5 ${state.role !== "cliente" ? "cursor-pointer" : ""}">
+          return `<div onclick="onClickSlotAgenda('${p.id}','${hf}')" ${state.role !== "cliente" ? `ondragover="onDragOverSlot(event)" ondragleave="onDragLeaveSlot(event)" ondrop="onDropAgendamentoSlot(event,'${p.id}','${hf}')"` : ""} class="p-1.5 border-r last:border-r-0 border-[var(--border-color)] space-y-1.5 ${state.role !== "cliente" ? "cursor-pointer" : ""} ${state.movendoAgendamentoId && !itens.length ? "bg-amber-500/5" : ""}">
             ${!itens.length && sl && state.role !== "cliente" ? `<div class="text-[10px] text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-black/[0.02] flex justify-between"><span>Livre (${sl.hora}–${sl.horaFim})</span><span class="text-amber-600 font-bold">+</span></div>` : ""}
             ${itens.map((a) => {
               const fin = a.status === "Finalizado", enc = !fin && (a.encaixe || a.status === "Encaixe"), ate = !fin && !enc && a.status === "Em atendimento";
               const cls = fin ? "card-ag-finalizado" : (enc ? "card-ag-encaixe" : (ate ? "card-ag-atendimento" : "card-ag-confirmado"));
-              return `<div onclick="event.stopPropagation()" class="${cls} rounded-xl p-2 space-y-1 shadow-sm">
+              const podeArrastar = !fin && state.role !== "cliente";
+              const isMovendo = state.movendoAgendamentoId === a.id;
+              return `<div onclick="event.stopPropagation()" ${podeArrastar ? `draggable="true" ondragstart="onDragStartAgendamento(event,'${a.id}')" ondragend="onDragEndAgendamento(event)"` : ""} class="${cls} ${podeArrastar ? "ag-draggable" : ""} ${isMovendo ? "ring-2 ring-amber-500" : ""} rounded-xl p-2 space-y-1 shadow-sm">
                 <div class="flex justify-between gap-1"><p class="font-bold text-xs">${a.clienteNome}</p><span class="text-[10px] font-bold">${a.status}</span></div>
                 <p class="text-[11px]">${a.servico} (${a.hora}–${a.horaFim || somarMinutosHora(a.hora, a.duracaoMin || 30)})</p>
                 ${a.horaInicioReal ? `<p class="text-[10px] font-semibold">Início: ${a.horaInicioReal}${a.horaFimReal ? ` • Fim: ${a.horaFimReal}` : ""}</p>` : ""}
                 ${state.role !== "cliente" ? `<div class="flex flex-wrap gap-1 pt-1">
                   ${!fin && !ate ? `<button type="button" onclick="iniciarServicoAgenda('${a.id}')" class="px-2 py-0.5 rounded-lg btn-grad-sky text-[10px] font-bold">Iniciar</button>` : ""}
                   ${!fin ? `<button type="button" onclick="abrirModalFinalizarAtendimento('${a.id}')" class="px-2 py-0.5 rounded-lg btn-grad-emerald text-[10px] font-bold">Finalizar</button>` : ""}
+                  ${!fin ? `<button type="button" onclick="ativarMoverAgendamentoMobile('${a.id}')" title="Mover horário/profissional" class="px-2 py-0.5 rounded-lg btn-3d-soft text-[10px] font-bold">${isMovendo ? "Soltar..." : "⇄ Mover"}</button>` : ""}
                   ${!fin ? `<button type="button" onclick="cancelarAgendamentoAgenda('${a.id}')" class="px-2 py-0.5 rounded-lg btn-grad-rose text-[10px] font-bold">Cancelar</button>` : ""}
                   <button type="button" onclick="enviarWhatsAppAgendamento('${a.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-700 text-white text-[10px] font-bold">WA</button>
                   <button type="button" onclick="emitirReciboAgendamentoPDF('${a.id}')" class="px-2 py-0.5 rounded-lg bg-slate-700 text-white text-[10px] font-bold">PDF</button>
