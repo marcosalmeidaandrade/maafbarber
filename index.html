@@ -148,15 +148,13 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <!-- Toast de Confirmação / Feedback no Canto Superior Direito -->
   <div id="toastContainer" class="fixed top-3 right-3 z-[70] flex flex-col gap-2 max-w-[92vw] sm:max-w-sm w-full pointer-events-none"></div>
 
-  <!-- Banner de Alerta de Conexão Firebase -->
   <div id="firebaseOfflineBanner" class="hidden bg-rose-600 text-white text-xs font-semibold px-4 py-2 text-center">
     Conexão com o banco Firebase indisponível no momento. A aplicação opera exclusivamente online com o Firebase.
   </div>
 
-  <!-- Topbar Sempre Visível (PC e Smartphone) -->
+  <!-- Topbar -->
   <header class="sticky top-0 z-30 surface-card px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
     <div class="flex items-center gap-2.5 min-w-0">
       <img id="headerCompanyLogo" src="./logo.png" alt="Logo da Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover surface-soft shrink-0" />
@@ -186,7 +184,7 @@
     </div>
   </header>
 
-  <!-- Navigation (Oculta antes do login) -->
+  <!-- Navigation -->
   <nav id="mainNav" style="-webkit-overflow-scrolling: touch;" class="hidden surface-card border-t-0 px-2.5 sm:px-3 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
     <button data-tab="bi" onclick="setTab('bi')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">B.I. &amp; Painel</button>
     <button data-tab="agenda" onclick="setTab('agenda')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Agenda</button>
@@ -200,10 +198,11 @@
     <button data-tab="estoque" onclick="setTab('estoque')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Estoque &amp; NF</button>
     <button data-tab="vendas" onclick="setTab('vendas')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Vendas &amp; Planos</button>
     <button data-tab="whatsapp" onclick="setTab('whatsapp')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">WhatsApp</button>
+    <button data-tab="auditoria" onclick="setTab('auditoria')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Auditoria</button>
     <button data-tab="master" onclick="setTab('master')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap text-amber-500">Master / Empresa</button>
   </nav>
 
-  <!-- Main Content (Oculto antes do login) -->
+  <!-- Main Content -->
   <main id="appContent" class="hidden flex-1 p-3 sm:p-4 max-w-7xl w-full mx-auto space-y-6">
     <!-- B.I. -->
     <section id="tab-bi" class="tab-panel space-y-4">
@@ -220,20 +219,57 @@
           <p class="text-xs text-[var(--text-muted)]">Contas a Pagar (Aberto)</p>
           <p id="kpiContasPagar" class="text-2xl font-bold mt-1 text-rose-500">R$ 0,00</p>
         </div>
+        <button type="button" onclick="setTab('agenda')" class="surface-card hover:border-sky-500/40 rounded-2xl p-4 text-left transition min-h-0">
+          <p class="text-xs text-[var(--text-muted)]">Agendamentos hoje</p>
+          <p id="kpiAgendaHoje" class="text-2xl font-bold mt-1 text-sky-500">0 agendados • 0 livres</p>
+          <p id="kpiAgendaHojeDetalhe" class="text-[11px] text-[var(--text-muted)] mt-1">Ver grade da agenda</p>
+        </button>
+      </div>
+
+      <!-- Linha superior: Receitas x Despesas + Comissões por Profissional (compacto) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="surface-card rounded-2xl p-4 lg:col-span-2">
+          <h3 class="font-bold text-sm mb-3">Receitas x Despesas</h3>
+          <div class="h-44">
+            <canvas id="chartReceitasDespesas"></canvas>
+          </div>
+        </div>
         <div class="surface-card rounded-2xl p-4">
-          <p class="text-xs text-[var(--text-muted)]">Agendamentos Hoje</p>
-          <p id="kpiAgendaHoje" class="text-2xl font-bold mt-1 text-sky-500">0</p>
+          <h3 class="font-bold text-sm mb-2">Comissões por Profissional</h3>
+          <div class="h-36 max-w-[220px] mx-auto">
+            <canvas id="chartComissoesProf"></canvas>
+          </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="surface-card rounded-2xl p-4">
-          <h3 class="font-bold text-sm mb-3">Receitas x Despesas</h3>
-          <canvas id="chartReceitasDespesas" height="160"></canvas>
+      <!-- Navegação de Data (incluindo datas posteriores) + Agendamentos x Horários Livres do Dia -->
+      <div class="surface-card rounded-2xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
+          <div>
+            <h3 class="font-bold text-sm">Agendamentos x Horários Livres por Data</h3>
+            <p class="text-xs text-[var(--text-muted)]">Navegue entre datas posteriores e veja a ocupação do dia e de cada profissional na data atual.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onclick="navegarDataBI(-1)" aria-label="Dia anterior no BI" class="surface-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&lt;</button>
+            <label for="biDataRef" class="sr-only">Data de análise do BI</label>
+            <input type="date" id="biDataRef" onchange="renderCharts()" class="surface-soft rounded-xl px-3 py-1.5 font-semibold" />
+            <button type="button" onclick="navegarDataBI(1)" aria-label="Próximo dia no BI" class="surface-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&gt;</button>
+            <button type="button" onclick="irParaHojeBI()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">Hoje</button>
+          </div>
         </div>
-        <div class="surface-card rounded-2xl p-4">
-          <h3 class="font-bold text-sm mb-3">Comissões por Profissional</h3>
-          <canvas id="chartComissoesProf" height="160"></canvas>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="surface-soft rounded-2xl p-3">
+            <h4 id="tituloChartDiaOcupacao" class="font-bold text-xs mb-2">Agendados x Horários Livres no Dia</h4>
+            <div class="h-44">
+              <canvas id="chartDiaOcupacao"></canvas>
+            </div>
+          </div>
+
+          <div class="surface-soft rounded-2xl p-3 space-y-2">
+            <h4 class="font-bold text-xs">Horários Agendados x Livres por Profissional (Data Atual)</h4>
+            <div id="biGraficosProfissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -275,7 +311,7 @@
           </div>
         </div>
 
-        <!-- Painel Retrátil: Configurar Horários / Almoço / Intervalo por Barbeiro -->
+        <!-- Painel Retrátil: Configurar Horários / Almoço / Intervalo (aceita intervalo = 0) -->
         <div id="boxConfigGrade" class="hidden surface-soft rounded-2xl p-3 sm:p-4 space-y-3 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-bold text-sm">Configurar Horários, Almoço e Intervalo do Profissional</h3>
@@ -309,10 +345,10 @@
               </div>
             </div>
             <div>
-              <label class="block text-[var(--text-muted)] mb-1">Corte (min) + Intervalo</label>
+              <label class="block text-[var(--text-muted)] mb-1">Corte (min) + Intervalo (0+)</label>
               <div class="flex gap-1.5">
-                <input type="number" id="gradeDuracao" aria-label="Duração padrão do corte em minutos" value="40" min="10" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
-                <input type="number" id="gradeIntervalo" aria-label="Intervalo entre cortes em minutos" value="10" min="0" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+                <input type="number" id="gradeDuracao" aria-label="Duração do corte em minutos" value="30" min="5" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+                <input type="number" id="gradeIntervalo" aria-label="Intervalo entre cortes em minutos (0 permitido)" value="0" min="0" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
               </div>
             </div>
             <button type="button" onclick="salvarGradeBarbeiro()" class="w-full btn-grad-emerald rounded-xl px-3 py-2.5 font-bold">
@@ -649,13 +685,41 @@
     </section>
 
     <section id="tab-financeiro" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-3">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-lg font-bold">Financeiro (Contas a Receber / Pagar / Baixas)</h2>
+          <div>
+            <h2 class="text-lg font-bold">Financeiro (Contas a Receber / Pagar / Baixas)</h2>
+            <p class="text-xs text-[var(--text-muted)]">Dê baixa em contas em aberto ou exclua uma baixa já efetuada, registrando tudo no log de auditoria.</p>
+          </div>
           <button type="button" onclick="gerarRelatorioFinanceiroPDF('geral')" class="w-full sm:w-auto btn-grad-amber rounded-xl px-3.5 py-2 text-xs font-semibold">
             Exportar Relatório Financeiro PDF
           </button>
         </div>
+
+        <!-- Novo Lançamento a Pagar / a Receber -->
+        <form onsubmit="criarLancamentoFinanceiro(event)" class="surface-soft rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs items-end">
+          <div>
+            <label for="finTipoLanc" class="block text-[var(--text-muted)] mb-1">Tipo</label>
+            <select id="finTipoLanc" class="w-full surface-card rounded-xl px-3 py-2">
+              <option value="saida">Conta a Pagar (Despesa)</option>
+              <option value="entrada">Conta a Receber (Receita)</option>
+            </select>
+          </div>
+          <div>
+            <label for="finDescLanc" class="block text-[var(--text-muted)] mb-1">Descrição</label>
+            <input type="text" id="finDescLanc" placeholder="Ex.: Aluguel, Fornecedor..." required class="w-full surface-card rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="finValorLanc" class="block text-[var(--text-muted)] mb-1">Valor (R$)</label>
+            <input type="number" id="finValorLanc" step="0.01" min="0.01" required class="w-full surface-card rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label for="finVencLanc" class="block text-[var(--text-muted)] mb-1">Vencimento / Data</label>
+            <input type="date" id="finVencLanc" required class="w-full surface-card rounded-xl px-3 py-2" />
+          </div>
+          <button type="submit" class="w-full btn-grad-sky rounded-xl px-4 py-2.5 font-semibold">Lançar em Aberto</button>
+        </form>
+
         <div id="financeiroLista" class="space-y-2 text-xs"></div>
       </div>
     </section>
@@ -676,6 +740,17 @@
           </div>
           <button type="button" onclick="salvarTemplatesWhatsApp()" class="w-full sm:w-auto btn-grad-amber rounded-xl px-4 py-2.5 font-semibold">Salvar Modelos de Mensagem</button>
         </div>
+      </div>
+    </section>
+
+    <!-- AUDITORIA -->
+    <section id="tab-auditoria" class="tab-panel hidden space-y-4">
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">Log de Auditoria Completa</h2>
+          <p class="text-xs text-[var(--text-muted)]">Registro cronológico de ações de lançamentos, baixas, exclusões de baixa e operações em todo o sistema.</p>
+        </div>
+        <div id="auditoriaLista" class="space-y-2 text-xs"></div>
       </div>
     </section>
 
@@ -729,6 +804,39 @@
     </section>
   </main>
 
+  <!-- Modal Baixa Financeira -->
+  <div id="modalBaixaFinanceiro" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4">
+    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Dar Baixa no Financeiro</h3>
+        <button type="button" onclick="fecharModalBaixaFinanceiro()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">✕</button>
+      </div>
+      <p id="baixaFinDescricao" class="font-semibold"></p>
+      <p>Valor: <strong id="baixaFinValor" class="text-emerald-500 text-sm">R$ 0,00</strong></p>
+
+      <div>
+        <label for="baixaFinForma" class="block text-[var(--text-muted)] mb-1">Forma de Pagamento / Recebimento</label>
+        <select id="baixaFinForma" class="w-full surface-soft rounded-xl px-3 py-2">
+          <option value="Pix">Pix</option>
+          <option value="Cartão de Crédito">Cartão de Crédito</option>
+          <option value="Cartão de Débito">Cartão de Débito</option>
+          <option value="Dinheiro">Dinheiro</option>
+          <option value="Transferência">Transferência</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="baixaFinData" class="block text-[var(--text-muted)] mb-1">Data da Baixa</label>
+        <input type="date" id="baixaFinData" class="w-full surface-soft rounded-xl px-3 py-2" />
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <button type="button" onclick="fecharModalBaixaFinanceiro()" class="w-full sm:w-auto surface-soft rounded-xl px-4 py-2">Cancelar</button>
+        <button type="button" onclick="confirmarBaixaFinanceiro()" class="w-full sm:w-auto btn-grad-emerald rounded-xl px-4 py-2 font-bold">Confirmar Baixa</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Novo Agendamento / Encaixe -->
   <div id="modalNovoAgendamento" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
     <div class="surface-card rounded-2xl max-w-lg w-full p-4 sm:p-5 space-y-4 text-xs max-h-[90vh] overflow-y-auto my-auto">
@@ -759,7 +867,7 @@
         </div>
         <div>
           <label for="agDuracaoMin" class="block text-[var(--text-muted)] mb-1">Duração (min)</label>
-          <input type="number" id="agDuracaoMin" value="40" min="10" step="5" required class="w-full surface-soft rounded-xl px-3 py-2" />
+          <input type="number" id="agDuracaoMin" value="30" min="5" step="5" required class="w-full surface-soft rounded-xl px-3 py-2" />
         </div>
         <div>
           <label for="agValor" class="block text-[var(--text-muted)] mb-1">Valor (R$)</label>
@@ -964,6 +1072,7 @@
       clienteAtivo: null,
       ultimoRecibo: null,
       editContext: null,
+      baixaFinId: null,
       senhaProfManual: false,
       senhaEditProfManual: false,
       empresas: [],
@@ -977,19 +1086,53 @@
       comissoes: [],
       planoContas: [],
       lancamentos: [],
+      auditoria: [],
       nfParcelas: [],
-      charts: {}
+      charts: { profs: {} }
     };
 
     const PERMISSOES_ABAS = {
-      master: ["bi", "agenda", "comissoes", "caixa", "financeiro", "planocontas", "clientes", "fornecedores", "profissionais", "estoque", "vendas", "whatsapp", "master"],
-      gestor: ["bi", "agenda", "comissoes", "caixa", "financeiro", "planocontas", "clientes", "fornecedores", "profissionais", "estoque", "vendas", "whatsapp"],
+      master: ["bi", "agenda", "comissoes", "caixa", "financeiro", "planocontas", "clientes", "fornecedores", "profissionais", "estoque", "vendas", "whatsapp", "auditoria", "master"],
+      gestor: ["bi", "agenda", "comissoes", "caixa", "financeiro", "planocontas", "clientes", "fornecedores", "profissionais", "estoque", "vendas", "whatsapp", "auditoria"],
       barbeiro: ["agenda", "comissoes", "clientes", "vendas"],
       cliente: ["agenda"]
     };
 
     let loginPerfilAtual = "gestor";
     const fmtBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    // Log de auditoria completo em todo o app
+    async function registrarAuditoria(acao, detalhe) {
+      if (!state.empresaId || !window.MAAF_ENV) return;
+      try {
+        const { db, collection, addDoc } = window.MAAF_ENV;
+        await addDoc(collection(db, "auditoria"), {
+          empresaId: state.empresaId,
+          acao,
+          detalhe,
+          perfil: state.role || "sistema",
+          usuario: state.usuarioAtivo?.nome || state.clienteAtivo?.nome || state.role || "sistema",
+          dataHora: new Date().toISOString()
+        });
+      } catch (_) {}
+    }
+
+    function renderAuditoria() {
+      const box = document.getElementById("auditoriaLista");
+      if (!box || !state.autenticado) return;
+      const lista = state.auditoria
+        .filter((a) => a.empresaId === state.empresaId)
+        .sort((a, b) => String(b.dataHora || "").localeCompare(String(a.dataHora || "")));
+      box.innerHTML = lista.length ? lista.map((a) => `
+        <div class="surface-soft rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold">${a.acao}</p>
+            <p class="text-[var(--text-muted)]">${a.detalhe || ""} • Usuário/Perfil: ${a.usuario || a.perfil || "-"}</p>
+          </div>
+          <span class="text-[11px] text-[var(--text-muted)]">${a.dataHora ? new Date(a.dataHora).toLocaleString("pt-BR") : "-"}</span>
+        </div>
+      `).join("") : `<p class="text-[var(--text-muted)]">Nenhum registro de auditoria ainda.</p>`;
+    }
 
     function atualizarIconeAbaNavegador(url) {
       const iconUrl = url || "./logo.png";
@@ -1046,8 +1189,9 @@
       state.comissoes = [];
       state.planoContas = [];
       state.lancamentos = [];
+      state.auditoria = [];
       state.nfParcelas = [];
-      ["clientesGrid", "fornecedoresLista", "profissionaisGrid", "produtosGrid", "agendaGradeMatriz", "caixaLista", "financeiroLista", "planoContasLista", "comissoesTableBody", "comResumoDiario"].forEach((id) => {
+      ["clientesGrid", "fornecedoresLista", "profissionaisGrid", "produtosGrid", "agendaGradeMatriz", "caixaLista", "financeiroLista", "planoContasLista", "comissoesTableBody", "comResumoDiario", "auditoriaLista", "biGraficosProfissionaisGrid"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
       });
@@ -1077,6 +1221,40 @@
     window.marcarSenhaEditProfManual = function () {
       state.senhaEditProfManual = true;
     };
+
+    // Horários da grade do profissional: aceita intervalo = 0 e cria horários a cada corte + intervalo
+    function gerarSlotsGradeProfissional(grade) {
+      const g = grade || { status: "aberta", inicio: "08:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 30, intervalo: 0 };
+      const toMin = (hStr) => {
+        const [h, m] = String(hStr || "08:00").split(":").map(Number);
+        return (h || 0) * 60 + (m || 0);
+      };
+      const toHora = (mins) => {
+        const hh = String(Math.floor(mins / 60) % 24).padStart(2, "0");
+        const mm = String(mins % 60).padStart(2, "0");
+        return `${hh}:${mm}`;
+      };
+
+      const ini = toMin(g.inicio || "08:00");
+      const fim = toMin(g.fim || "17:00");
+      const almIni = g.almocoIni ? toMin(g.almocoIni) : -1;
+      const almFim = g.almocoFim ? toMin(g.almocoFim) : -1;
+      const dur = Math.max(5, Number(g.duracao || 30));
+      const inter = Math.max(0, Number(g.intervalo ?? 0));
+      const passo = dur + inter;
+
+      const slots = [];
+      for (let cur = ini; cur + dur <= fim; cur += passo) {
+        const isAlmoco = almIni >= 0 && almFim > almIni && cur >= almIni && cur < almFim;
+        slots.push({
+          hora: toHora(cur),
+          horaFim: toHora(cur + dur),
+          duracao: dur,
+          isAlmoco
+        });
+      }
+      return slots;
+    }
 
     function formatarDataCabecalhoAgenda(isoDate) {
       if (!isoDate) return "";
@@ -1115,14 +1293,14 @@
     window.carregarGradeNoFormulario = function () {
       const profId = document.getElementById("agendaProfSelect")?.value;
       const prof = state.profissionais.find((p) => p.id === profId);
-      const g = prof?.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 40, intervalo: 10 };
+      const g = prof?.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 30, intervalo: 0 };
       document.getElementById("gradeStatus").value = g.status || "aberta";
       document.getElementById("gradeInicio").value = g.inicio || "07:00";
       document.getElementById("gradeFim").value = g.fim || "17:00";
       document.getElementById("gradeAlmocoIni").value = g.almocoIni || "12:00";
       document.getElementById("gradeAlmocoFim").value = g.almocoFim || "13:00";
-      document.getElementById("gradeDuracao").value = g.duracao || 40;
-      document.getElementById("gradeIntervalo").value = g.intervalo || 10;
+      document.getElementById("gradeDuracao").value = g.duracao ?? 30;
+      document.getElementById("gradeIntervalo").value = g.intervalo ?? 0;
     };
 
     window.abrirModalNovoAgendamento = function (profIdPre = "", horaPre = "09:00") {
@@ -1143,7 +1321,7 @@
       }
 
       const profEscolhido = profsAtivos.find((p) => p.id === (selProf?.value || profIdPre));
-      document.getElementById("agDuracaoMin").value = profEscolhido?.grade?.duracao || 40;
+      document.getElementById("agDuracaoMin").value = profEscolhido?.grade?.duracao ?? 30;
       document.getElementById("agHora").value = horaPre || "09:00";
       document.getElementById("agEncaixe").checked = false;
       document.getElementById("modalNovoAgendamento").classList.remove("hidden");
@@ -1164,6 +1342,10 @@
     window.salvarGradeBarbeiro = async function () {
       const profId = document.getElementById("agendaProfSelect")?.value;
       if (!profId || !state.empresaId) return;
+      const prof = state.profissionais.find((p) => p.id === profId);
+      const duracao = Math.max(5, Number(document.getElementById("gradeDuracao").value ?? 30));
+      const intervalo = Math.max(0, Number(document.getElementById("gradeIntervalo").value ?? 0));
+
       const { db, doc, updateDoc } = window.MAAF_ENV;
       await updateDoc(doc(db, "profissionais", profId), {
         grade: {
@@ -1172,12 +1354,14 @@
           fim: document.getElementById("gradeFim").value,
           almocoIni: document.getElementById("gradeAlmocoIni").value,
           almocoFim: document.getElementById("gradeAlmocoFim").value,
-          duracao: Number(document.getElementById("gradeDuracao").value || 40),
-          intervalo: Number(document.getElementById("gradeIntervalo").value || 10)
+          duracao,
+          intervalo
         }
       });
+      await registrarAuditoria("Grade da agenda salva", `Profissional: ${prof?.nome || profId} • Corte: ${duracao}m • Intervalo: ${intervalo}m`);
       showToast("Horários do profissional salvos!");
       renderAgenda();
+      renderCharts();
     };
 
     window.criarAgendamento = async function (e) {
@@ -1189,7 +1373,7 @@
         ? state.clienteAtivo
         : state.clientes.find((c) => c.id === document.getElementById("agClienteId").value && c.empresaId === state.empresaId);
       const hora = document.getElementById("agHora").value;
-      const duracaoMin = Number(document.getElementById("agDuracaoMin").value || prof?.grade?.duracao || 40);
+      const duracaoMin = Number(document.getElementById("agDuracaoMin").value || prof?.grade?.duracao || 30);
       const horaFim = somarMinutosHora(hora, duracaoMin);
       const encaixe = document.getElementById("agEncaixe").checked;
       const statusAg = encaixe ? "Encaixe" : (document.getElementById("agStatus").value || "Confirmado");
@@ -1237,6 +1421,11 @@
         status: "a_pagar"
       });
 
+      await registrarAuditoria(
+        encaixe ? "Encaixe agendado" : "Agendamento criado",
+        `Cliente: ${cli.nome} • Profissional: ${prof.nome} • ${data} às ${hora} (${servico})`
+      );
+
       e.target.reset();
       fecharModalNovoAgendamento();
       showToast(encaixe ? "Encaixe adicionado na agenda!" : "Agendamento criado com sucesso!");
@@ -1249,6 +1438,7 @@
       const proximoStatus = ag.status === "Em atendimento" ? "Confirmado" : "Em atendimento";
       const { db, doc, updateDoc } = window.MAAF_ENV;
       await updateDoc(doc(db, "agendamentos", agId), { status: proximoStatus });
+      await registrarAuditoria("Status do agendamento alterado", `${ag.clienteNome} (${ag.hora}) -> ${proximoStatus}`);
       showToast(`Status alterado para: ${proximoStatus}`);
     };
 
@@ -1276,9 +1466,19 @@
         return true;
       });
 
-      const horasPadrao = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
-      const horasAg = agsDia.map((a) => String(a.hora || "").slice(0, 2) + ":00").filter((h) => /^\d{2}:00$/.test(h));
-      const horas = Array.from(new Set([...horasPadrao, ...horasAg])).sort();
+      // Coleta todos os slots gerados pela grade de cada profissional (ex.: a cada 30 min quando duracao=30 e intervalo=0)
+      const slotsPorProf = {};
+      const todasHorasSet = new Set(["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]);
+      profs.forEach((p) => {
+        const slots = gerarSlotsGradeProfissional(p.grade);
+        slotsPorProf[p.id] = slots;
+        slots.forEach((s) => todasHorasSet.add(s.hora));
+      });
+      agsDia.forEach((a) => {
+        if (a.hora) todasHorasSet.add(String(a.hora).slice(0, 5));
+      });
+
+      const horas = Array.from(todasHorasSet).sort();
       const colsStyle = `grid-template-columns: 76px repeat(${profs.length}, minmax(195px, 1fr));`;
 
       const headerHtml = `
@@ -1305,40 +1505,45 @@
       `;
 
       const linhasHtml = horas.map((horaFaixa) => {
-        const horaPrefix = horaFaixa.slice(0, 2);
         return `
-          <div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[104px]" style="${colsStyle}">
-            <div class="p-3 text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">
+          <div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[84px]" style="${colsStyle}">
+            <div class="p-2.5 text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">
               ${horaFaixa}
             </div>
             ${profs.map((p) => {
-              const g = p.grade || { almocoIni: "12:00", almocoFim: "13:00", duracao: 60 };
-              const itensCelula = agsDia.filter((a) => a.profissionalId === p.id && String(a.hora || "").startsWith(horaPrefix + ":"));
-              const isAlmoco = !itensCelula.length && g.almocoIni && g.almocoFim && horaFaixa >= g.almocoIni && horaFaixa < g.almocoFim;
+              const slotsProf = slotsPorProf[p.id] || [];
+              const slotMatch = slotsProf.find((s) => s.hora === horaFaixa);
+              const itensCelula = agsDia.filter((a) => a.profissionalId === p.id && String(a.hora || "").slice(0, 5) === horaFaixa);
 
-              if (isAlmoco) {
+              if (slotMatch?.isAlmoco && !itensCelula.length) {
                 return `
-                  <div class="slot-almoco-hatch p-2.5 border-r last:border-r-0 border-[var(--border-color)] flex flex-col justify-center">
+                  <div class="slot-almoco-hatch p-2 border-r last:border-r-0 border-[var(--border-color)] flex flex-col justify-center">
                     <p class="font-bold text-xs text-[var(--text-muted)]">Almoço</p>
-                    <p class="text-[11px] text-[var(--text-muted)]">${g.almocoIni} – ${g.almocoFim} (60 min)</p>
+                    <p class="text-[11px] text-[var(--text-muted)]">${slotMatch.hora} – ${slotMatch.horaFim}</p>
                   </div>
                 `;
               }
 
               return `
-                <div onclick="${state.role !== "cliente" ? `abrirModalNovoAgendamento('${p.id}', '${horaFaixa}')` : ""}" class="p-2 border-r last:border-r-0 border-[var(--border-color)] space-y-2 ${state.role !== "cliente" ? "cursor-pointer hover:bg-black/[0.02]" : ""}">
+                <div onclick="${state.role !== "cliente" ? `abrirModalNovoAgendamento('${p.id}', '${horaFaixa}')` : ""}" class="p-1.5 border-r last:border-r-0 border-[var(--border-color)] space-y-1.5 ${state.role !== "cliente" ? "cursor-pointer hover:bg-black/[0.02]" : ""}">
+                  ${!itensCelula.length && slotMatch && state.role !== "cliente" ? `
+                    <div class="text-[10px] text-[var(--text-muted)] px-1.5 py-0.5 rounded bg-black/[0.02] flex items-center justify-between">
+                      <span>Livre (${slotMatch.hora}–${slotMatch.horaFim})</span>
+                      <span class="font-semibold text-amber-600">+</span>
+                    </div>
+                  ` : ""}
                   ${itensCelula.map((a) => {
                     const isEncaixe = Boolean(a.encaixe || a.status === "Encaixe");
                     const isAtend = !isEncaixe && a.status === "Em atendimento";
                     const cardClass = isEncaixe ? "card-ag-encaixe" : (isAtend ? "card-ag-atendimento" : "card-ag-confirmado");
                     const badgeClass = isEncaixe ? "bg-amber-200/80 text-amber-900" : (isAtend ? "bg-emerald-600 text-white" : "bg-sky-200/80 text-sky-900");
                     const badgeTexto = isEncaixe ? "Encaixe" : (isAtend ? "Em atendimento" : "Confirmado");
-                    const durExib = a.duracaoMin || p.grade?.duracao || 40;
+                    const durExib = a.duracaoMin || p.grade?.duracao || 30;
                     const fimExib = a.horaFim || somarMinutosHora(a.hora, durExib);
 
                     return `
-                      <div onclick="event.stopPropagation()" class="${cardClass} rounded-xl p-2.5 space-y-1 shadow-sm">
-                        <div class="flex items-start justify-between gap-1.5">
+                      <div onclick="event.stopPropagation()" class="${cardClass} rounded-xl p-2 space-y-1 shadow-sm">
+                        <div class="flex items-start justify-between gap-1">
                           <p class="font-bold text-xs leading-tight">${a.clienteNome}</p>
                           <button type="button" onclick="alternarStatusAgendamento('${a.id}')" class="min-h-0 text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeClass}">
                             ${badgeTexto}
@@ -1369,6 +1574,246 @@
       matrizEl.innerHTML = headerHtml + linhasHtml;
     }
 
+    // Financeiro: Criar, Baixar e Excluir Baixa com Auditoria
+    window.criarLancamentoFinanceiro = async function (e) {
+      e.preventDefault();
+      if (!state.empresaId) return;
+      const tipo = document.getElementById("finTipoLanc").value;
+      const descricao = document.getElementById("finDescLanc").value.trim();
+      const valor = Number(document.getElementById("finValorLanc").value || 0);
+      const data = document.getElementById("finVencLanc").value;
+      const contaPadrao = state.planoContas.find((c) =>
+        c.empresaId === state.empresaId &&
+        (tipo === "entrada" ? c.grupo === "1. RECEITAS" : c.grupo === "2. DESPESAS")
+      );
+
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "lancamentos"), {
+        empresaId: state.empresaId,
+        tipo,
+        origem: "financeiro_manual",
+        descricao,
+        valor,
+        data,
+        status: "a_pagar",
+        contaId: contaPadrao?.id || ""
+      });
+
+      await registrarAuditoria("Lançamento financeiro criado", `${descricao} • ${fmtBRL(valor)} • Venc.: ${data}`);
+      e.target.reset();
+      showToast("Lançamento criado no Financeiro!");
+    };
+
+    window.abrirModalBaixaFinanceiro = function (lancId) {
+      const lanc = state.lancamentos.find((l) => l.id === lancId);
+      if (!lanc) return;
+      state.baixaFinId = lancId;
+      document.getElementById("baixaFinDescricao").textContent = lanc.descricao;
+      document.getElementById("baixaFinValor").textContent = fmtBRL(lanc.valor);
+      document.getElementById("baixaFinData").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("modalBaixaFinanceiro").classList.remove("hidden");
+    };
+
+    window.fecharModalBaixaFinanceiro = function () {
+      state.baixaFinId = null;
+      document.getElementById("modalBaixaFinanceiro").classList.add("hidden");
+    };
+
+    window.confirmarBaixaFinanceiro = async function () {
+      if (!state.baixaFinId || !state.empresaId) return;
+      const lanc = state.lancamentos.find((l) => l.id === state.baixaFinId);
+      if (!lanc) return;
+      const formaPagamento = document.getElementById("baixaFinForma").value;
+      const dataBaixa = document.getElementById("baixaFinData").value || new Date().toISOString().slice(0, 10);
+
+      const { db, doc, updateDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "lancamentos", lanc.id), {
+        status: "pago",
+        formaPagamento,
+        dataBaixa,
+        data: dataBaixa
+      });
+
+      await registrarAuditoria(
+        "Baixa efetuada no Financeiro",
+        `${lanc.descricao} • ${fmtBRL(lanc.valor)} • ${formaPagamento} em ${dataBaixa}`
+      );
+      fecharModalBaixaFinanceiro();
+      showToast("Baixa efetuada e lançada no Caixa!");
+    };
+
+    window.excluirBaixaFinanceiro = async function (lancId) {
+      if (!state.empresaId) return;
+      const lanc = state.lancamentos.find((l) => l.id === lancId);
+      if (!lanc) return;
+      if (!confirm("Deseja excluir a baixa deste lançamento e retorná-lo para em aberto?")) return;
+
+      const { db, doc, updateDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "lancamentos", lanc.id), {
+        status: "a_pagar",
+        formaPagamento: "",
+        dataBaixa: ""
+      });
+
+      await registrarAuditoria(
+        "Baixa excluída no Financeiro",
+        `${lanc.descricao} • ${fmtBRL(lanc.valor)} retornado para aberto`
+      );
+      showToast("Baixa excluída com sucesso!", "warning");
+    };
+
+    // BI: Navegação de data + Agendamentos hoje (total + livres) + Gráficos por profissional
+    window.navegarDataBI = function (deltaDias) {
+      const inp = document.getElementById("biDataRef");
+      if (!inp) return;
+      const base = inp.value ? new Date(inp.value + "T12:00:00") : new Date();
+      base.setDate(base.getDate() + Number(deltaDias || 0));
+      inp.value = base.toISOString().slice(0, 10);
+      renderCharts();
+    };
+
+    window.irParaHojeBI = function () {
+      const inp = document.getElementById("biDataRef");
+      if (!inp) return;
+      inp.value = new Date().toISOString().slice(0, 10);
+      renderCharts();
+    };
+
+    function calcularOcupacaoProfissionalData(prof, dataRef) {
+      const slots = gerarSlotsGradeProfissional(prof.grade).filter((s) => !s.isAlmoco);
+      const agendadosProf = state.agendamentos.filter(
+        (a) => a.empresaId === state.empresaId && a.profissionalId === prof.id && a.data === dataRef
+      );
+      const ocupados = agendadosProf.length;
+      const totalSlots = Math.max(slots.length, ocupados);
+      const livres = Math.max(0, totalSlots - ocupados);
+      return { ocupados, livres, totalSlots };
+    }
+
+    function renderCharts() {
+      if (!state.autenticado || typeof Chart === "undefined") return;
+      const biDataEl = document.getElementById("biDataRef");
+      if (biDataEl && !biDataEl.value) {
+        biDataEl.value = new Date().toISOString().slice(0, 10);
+      }
+      const dataRef = biDataEl?.value || new Date().toISOString().slice(0, 10);
+
+      const ctx1 = document.getElementById("chartReceitasDespesas");
+      const ctx2 = document.getElementById("chartComissoesProf");
+      const ctx3 = document.getElementById("chartDiaOcupacao");
+      if (!ctx1 || !ctx2 || !ctx3) return;
+
+      const lancEmpresa = state.lancamentos.filter((l) => l.empresaId === state.empresaId);
+      const rec = lancEmpresa.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const desp = lancEmpresa.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
+
+      if (state.charts.rd) state.charts.rd.destroy();
+      state.charts.rd = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: ["Receitas", "Despesas"],
+          datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#10b981", "#f43f5e"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const profMap = {};
+      state.comissoes.filter((c) => c.empresaId === state.empresaId).forEach((c) => {
+        profMap[c.profissionalNome] = (profMap[c.profissionalNome] || 0) + Number(c.valorComissao || 0);
+      });
+      if (state.charts.cp) state.charts.cp.destroy();
+      state.charts.cp = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(profMap).length ? Object.keys(profMap) : ["Sem dados"],
+          datasets: [{ data: Object.keys(profMap).length ? Object.values(profMap) : [1], backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#a855f7"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } } }
+      });
+
+      const profsAtivos = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
+      let totalAgDia = 0;
+      let totalLivresDia = 0;
+      const statsPorProf = profsAtivos.map((p) => {
+        const st = calcularOcupacaoProfissionalData(p, dataRef);
+        totalAgDia += st.ocupados;
+        totalLivresDia += st.livres;
+        return { prof: p, ...st };
+      });
+
+      const tituloDia = document.getElementById("tituloChartDiaOcupacao");
+      if (tituloDia) {
+        tituloDia.textContent = `Agendados (${totalAgDia}) x Horários Livres (${totalLivresDia}) — ${formatarDataCabecalhoAgenda(dataRef)}`;
+      }
+
+      if (state.charts.dia) state.charts.dia.destroy();
+      state.charts.dia = new Chart(ctx3, {
+        type: "bar",
+        data: {
+          labels: ["Horários Agendados", "Horários Livres"],
+          datasets: [{
+            label: "Horários",
+            data: [totalAgDia, totalLivresDia],
+            backgroundColor: ["#0284c7", "#10b981"]
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // Gráficos de cada profissional na data atual
+      const gridProfs = document.getElementById("biGraficosProfissionaisGrid");
+      if (gridProfs) {
+        Object.values(state.charts.profs || {}).forEach((ch) => {
+          try { ch.destroy(); } catch (_) {}
+        });
+        state.charts.profs = {};
+
+        gridProfs.innerHTML = statsPorProf.length ? statsPorProf.map(({ prof, ocupados, livres }) => `
+          <div class="surface-card rounded-xl p-2.5 space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-bold truncate">${prof.nome}</span>
+              <span class="text-[var(--text-muted)]">${ocupados} ag. • ${livres} livres</span>
+            </div>
+            <div class="h-24">
+              <canvas id="chartProfBI_${prof.id}"></canvas>
+            </div>
+          </div>
+        `).join("") : `<p class="text-xs text-[var(--text-muted)] col-span-2">Nenhum profissional ativo nesta unidade.</p>`;
+
+        statsPorProf.forEach(({ prof, ocupados, livres }) => {
+          const canvasProf = document.getElementById(`chartProfBI_${prof.id}`);
+          if (!canvasProf) return;
+          state.charts.profs[prof.id] = new Chart(canvasProf, {
+            type: "doughnut",
+            data: {
+              labels: ["Agendados", "Livres"],
+              datasets: [{ data: [ocupados, livres], backgroundColor: ["#f59e0b", "#10b981"] }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "right", labels: { boxWidth: 8, font: { size: 10 } } } }
+            }
+          });
+        });
+      }
+
+      // Card "Agendamentos hoje" exibindo total de hoje + horários livres
+      const hoje = new Date().toISOString().slice(0, 10);
+      let agHoje = 0;
+      let livresHoje = 0;
+      profsAtivos.forEach((p) => {
+        const st = calcularOcupacaoProfissionalData(p, hoje);
+        agHoje += st.ocupados;
+        livresHoje += st.livres;
+      });
+      const kpiHojeEl = document.getElementById("kpiAgendaHoje");
+      if (kpiHojeEl) {
+        kpiHojeEl.textContent = `${agHoje} agendados • ${livresHoje} livres`;
+      }
+    }
+
+    // Editar / Inativar / Excluir Cadastros
     window.abrirModalEditar = function (tipo, id) {
       if (tipo === "cliente") {
         const item = state.clientes.find((c) => c.id === id);
@@ -1474,6 +1919,7 @@
       }
 
       await updateDoc(doc(db, col, id), payload);
+      await registrarAuditoria(`Cadastro editado (${tipo})`, `${c1}`);
       fecharModalEditar();
       showToast("Cadastro atualizado com sucesso!");
     };
@@ -1490,6 +1936,7 @@
       const { db, doc, updateDoc } = window.MAAF_ENV;
       const novoStatus = ativoAtual === false;
       await updateDoc(doc(db, col, id), { ativo: novoStatus });
+      await registrarAuditoria(novoStatus ? `Registro ativado (${tipo})` : `Registro inativado (${tipo})`, `ID: ${id}`);
       showToast(novoStatus ? "Registro ativado com sucesso!" : "Registro inativado com sucesso!", novoStatus ? "success" : "warning");
     };
 
@@ -1529,6 +1976,7 @@
       if (!confirm("Confirma a exclusão definitiva deste registro?")) return;
       const { db, doc, deleteDoc } = window.MAAF_ENV;
       await deleteDoc(doc(db, col, id));
+      await registrarAuditoria(`Registro excluído (${tipo})`, `ID: ${id}`);
       showToast("Registro excluído com sucesso!", "warning");
     };
 
@@ -1582,7 +2030,8 @@
       document.getElementById("modalLogout").classList.add("hidden");
     };
 
-    window.confirmarLogout = function () {
+    window.confirmarLogout = async function () {
+      await registrarAuditoria("Logout realizado", `Unidade: ${state.empresaId} • Perfil: ${state.role}`);
       encerrarListenersEmpresa();
       document.getElementById("modalLogout").classList.add("hidden");
       exibirTelaLoginObrigatoria();
@@ -1670,6 +2119,7 @@
 
       const nomeArquivo = `recibo_${empresaNome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Date.now()}.pdf`;
       docPdf.save(nomeArquivo);
+      await registrarAuditoria("Recibo PDF gerado", `${dados.descricao} • ${fmtBRL(dados.valorTotal)}`);
       showToast("Recibo em PDF gerado com sucesso!");
     }
 
@@ -1749,6 +2199,7 @@
 
       const nomeArq = `relatorio_${modo}_${empresaNome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}_${Date.now()}.pdf`;
       docPdf.save(nomeArq);
+      await registrarAuditoria("Relatório PDF exportado", `Modo: ${modo} • Saldo: ${fmtBRL(saldo)}`);
       showToast("Relatório em PDF exportado com sucesso!");
     };
 
@@ -1821,6 +2272,7 @@
       });
       if (tabName === "bi") renderCharts();
       if (tabName === "agenda") renderAgenda();
+      if (tabName === "auditoria") renderAuditoria();
     };
 
     function popularSelectLoginEmpresas() {
@@ -1967,6 +2419,7 @@
         document.getElementById("modalLogin").classList.add("hidden");
         switchEmpresaContext(empId);
         aplicarPermissoesPerfil();
+        await registrarAuditoria("Login Master", `Unidade: ${empId}`);
         showToast("Login Master realizado com sucesso!");
         return;
       }
@@ -1984,6 +2437,7 @@
         document.getElementById("modalLogin").classList.add("hidden");
         switchEmpresaContext(empId);
         aplicarPermissoesPerfil();
+        await registrarAuditoria("Login Gestor", `Unidade: ${empId}`);
         showToast("Login de Gestor realizado com sucesso!");
         return;
       }
@@ -2011,6 +2465,7 @@
         document.getElementById("modalLogin").classList.add("hidden");
         switchEmpresaContext(empId);
         aplicarPermissoesPerfil();
+        await registrarAuditoria("Login Profissional", `${prof.nome} • Unidade: ${empId}`);
         showToast(`Bem-vindo, ${prof.nome}!`);
         return;
       }
@@ -2032,6 +2487,7 @@
         document.getElementById("modalLogin").classList.add("hidden");
         switchEmpresaContext(empId);
         aplicarPermissoesPerfil();
+        await registrarAuditoria("Login Cliente", `${cli.nome} • Unidade: ${empId}`);
         showToast(`Olá, ${cli.nome}! Login efetuado com sucesso.`);
       }
     };
@@ -2047,6 +2503,7 @@
       }
       const { db, doc, setDoc } = window.MAAF_ENV;
       await setDoc(doc(db, "empresas", state.empresaId), { pin: novoPin }, { merge: true });
+      await registrarAuditoria("PIN do gestor alterado", `Unidade: ${state.empresaId}`);
       document.getElementById("novoPinGestorInput").value = "";
       showToast("PIN do gestor atualizado no Firebase!");
     };
@@ -2069,6 +2526,7 @@
       if (data.secure_url) {
         document.getElementById(targetInputId).value = data.secure_url;
         document.getElementById(labelId).textContent = "Foto enviada ✓";
+        await registrarAuditoria("Foto enviada ao Cloudinary", `Pasta: maaf_barber/${state.empresaId}`);
         showToast("Foto enviada ao Cloudinary!");
       } else {
         document.getElementById(labelId).textContent = "Erro no upload";
@@ -2090,6 +2548,7 @@
       if (data.secure_url) {
         await updateDoc(doc(db, "empresas", state.empresaId), { logoUrl: data.secure_url });
         atualizarIconeAbaNavegador(data.secure_url);
+        await registrarAuditoria("Logo da empresa atualizada", `Unidade: ${state.empresaId}`);
         showToast("Logo da empresa atualizada!");
       }
     };
@@ -2112,6 +2571,7 @@
           venda: "💈 Valeu, {cliente}! Confirmamos seu registro de *{servico}* na *{empresa}*. Tamo junto! ✂️"
         }
       });
+      await registrarAuditoria("Nova empresa criada (Master)", `${nome} (${id})`);
       e.target.reset();
       showToast(`Empresa "${nome}" criada no Firebase!`);
       switchEmpresaContext(id);
@@ -2120,7 +2580,9 @@
     window.alternarStatusEmpresaMaster = async function (empId, statusAtual) {
       if (state.role !== "master") return;
       const { db, doc, updateDoc } = window.MAAF_ENV;
-      await updateDoc(doc(db, "empresas", empId), { ativa: statusAtual === false });
+      const novoSt = statusAtual === false;
+      await updateDoc(doc(db, "empresas", empId), { ativa: novoSt });
+      await registrarAuditoria(novoSt ? "Empresa ativada" : "Empresa inativada", `ID: ${empId}`);
       showToast("Status da empresa atualizado!");
     };
 
@@ -2177,25 +2639,31 @@
     window.salvarContaPlano = async function (e) {
       e.preventDefault();
       if (!state.empresaId) return;
+      const grupo = document.getElementById("pcGrupo").value;
+      const nome = document.getElementById("pcNome").value.trim();
       const { db, collection, addDoc } = window.MAAF_ENV;
       await addDoc(collection(db, "planoContas"), {
         empresaId: state.empresaId,
-        grupo: document.getElementById("pcGrupo").value,
-        nome: document.getElementById("pcNome").value.trim(),
+        grupo,
+        nome,
         ativa: true
       });
+      await registrarAuditoria("Conta adicionada ao Plano de Contas", `${grupo} -> ${nome}`);
       e.target.reset();
       showToast("Conta adicionada ao Plano de Contas!");
     };
 
     window.inativarOuExcluirConta = async function (contaId) {
       const { db, doc, updateDoc, deleteDoc } = window.MAAF_ENV;
+      const conta = state.planoContas.find((c) => c.id === contaId);
       const jaUsadaPaga = state.lancamentos.some((l) => l.contaId === contaId && l.status === "pago");
       if (jaUsadaPaga) {
         await updateDoc(doc(db, "planoContas", contaId), { ativa: false });
+        await registrarAuditoria("Conta do plano inativada", `${conta?.nome || contaId}`);
         showToast("Conta utilizada em lançamento pago: marcada como INATIVA.", "warning");
       } else {
         await deleteDoc(doc(db, "planoContas", contaId));
+        await registrarAuditoria("Conta do plano excluída", `${conta?.nome || contaId}`);
         showToast("Conta removida do Plano de Contas!", "warning");
       }
     };
@@ -2225,15 +2693,18 @@
     window.salvarCliente = async function (e) {
       e.preventDefault();
       if (!state.empresaId) return;
+      const nome = document.getElementById("cliNome").value.trim();
+      const whatsapp = document.getElementById("cliWhatsapp").value.trim().replace(/\D/g, "");
       const { db, collection, addDoc } = window.MAAF_ENV;
       await addDoc(collection(db, "clientes"), {
         empresaId: state.empresaId,
-        nome: document.getElementById("cliNome").value.trim(),
-        whatsapp: document.getElementById("cliWhatsapp").value.trim().replace(/\D/g, ""),
+        nome,
+        whatsapp,
         plano: document.getElementById("cliPlano").value.trim(),
         fotoUrl: document.getElementById("cliFotoUrl").value || "./logo.png",
         ativo: true
       });
+      await registrarAuditoria("Cliente cadastrado", `${nome} • WA: ${whatsapp}`);
       e.target.reset();
       document.getElementById("cliFotoUrl").value = "";
       document.getElementById("cliFotoLabel").textContent = "Selecionar imagem";
@@ -2243,14 +2714,16 @@
     window.salvarFornecedor = async function (e) {
       e.preventDefault();
       if (!state.empresaId) return;
+      const nome = document.getElementById("forNome").value.trim();
       const { db, collection, addDoc } = window.MAAF_ENV;
       await addDoc(collection(db, "fornecedores"), {
         empresaId: state.empresaId,
-        nome: document.getElementById("forNome").value.trim(),
+        nome,
         cnpj: document.getElementById("forCnpj").value.trim(),
         whatsapp: document.getElementById("forWhatsapp").value.trim(),
         ativo: true
       });
+      await registrarAuditoria("Fornecedor cadastrado", nome);
       e.target.reset();
       showToast("Fornecedor salvo com sucesso!");
     };
@@ -2258,6 +2731,7 @@
     window.salvarProfissional = async function (e) {
       e.preventDefault();
       if (!state.empresaId) return;
+      const nome = document.getElementById("profNome").value.trim();
       const telefone = document.getElementById("profTelefone").value.trim();
       const senhaInformada = document.getElementById("profSenha").value.trim();
       const senhaFinal = senhaInformada || extrairQuatroUltimosDigitos(telefone);
@@ -2265,15 +2739,16 @@
       const { db, collection, addDoc } = window.MAAF_ENV;
       await addDoc(collection(db, "profissionais"), {
         empresaId: state.empresaId,
-        nome: document.getElementById("profNome").value.trim(),
+        nome,
         telefone,
         senha: senhaFinal,
         comissaoServico: Number(document.getElementById("profComServ").value || 50),
         comissaoProduto: Number(document.getElementById("profComProd").value || 15),
         fotoUrl: document.getElementById("profFotoUrl").value || "./logo.png",
         ativo: true,
-        grade: { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 40, intervalo: 10 }
+        grade: { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 30, intervalo: 0 }
       });
+      await registrarAuditoria("Profissional cadastrado", `${nome} • Tel: ${telefone}`);
       e.target.reset();
       state.senhaProfManual = false;
       document.getElementById("profFotoUrl").value = "";
@@ -2284,15 +2759,18 @@
     window.salvarProduto = async function (e) {
       e.preventDefault();
       if (!state.empresaId) return;
+      const nome = document.getElementById("prodNome").value.trim();
+      const estoque = Number(document.getElementById("prodEstoqueInicial").value || 0);
       const { db, collection, addDoc } = window.MAAF_ENV;
       await addDoc(collection(db, "produtos"), {
         empresaId: state.empresaId,
-        nome: document.getElementById("prodNome").value.trim(),
+        nome,
         precoVenda: Number(document.getElementById("prodPrecoVenda").value || 0),
-        estoque: Number(document.getElementById("prodEstoqueInicial").value || 0),
+        estoque,
         fotoUrl: document.getElementById("prodFotoUrl").value || "./logo.png",
         ativo: true
       });
+      await registrarAuditoria("Produto cadastrado", `${nome} • Estoque inicial: ${estoque}`);
       e.target.reset();
       document.getElementById("prodFotoUrl").value = "";
       document.getElementById("prodFotoLabel").textContent = "Selecionar foto";
@@ -2312,6 +2790,7 @@
         .replaceAll("{servico}", ag.servico);
       const phone = (ag.clienteWhatsapp || "").replace(/\D/g, "");
       window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+      registrarAuditoria("Lembrete WhatsApp aberto", `Cliente: ${ag.clienteNome} • ${ag.data} ${ag.hora}`);
       showToast("Lembrete preparado para envio no WhatsApp!");
     };
 
@@ -2446,18 +2925,21 @@
           contaId: contaComissao?.id || "",
           status: "pago"
         });
+        await registrarAuditoria("Comissão paga no ato", `${fmtBRL(total)} • ${forma} em ${dataBaixa}`);
         showToast("Comissão paga no ato e lançada no Caixa e Financeiro!");
       } else {
+        const venc = document.getElementById("modalComVencimento").value;
         await addDoc(collection(db, "lancamentos"), {
           empresaId: state.empresaId,
           tipo: "saida",
           origem: "provisao_comissao",
           descricao: "Provisão de Comissão",
           valor: total,
-          data: document.getElementById("modalComVencimento").value,
+          data: venc,
           status: "a_pagar",
           contaId: contaComissao?.id || ""
         });
+        await registrarAuditoria("Comissão provisionada", `${fmtBRL(total)} • Venc.: ${venc}`);
         showToast("Comissão provisionada no Financeiro!");
       }
 
@@ -2526,6 +3008,7 @@
         });
       }
 
+      await registrarAuditoria("Entrada de Nota Fiscal", `${prod.nome} • Qtd: ${qtd} • Parcelas: ${state.nfParcelas.length}`);
       state.nfParcelas = [];
       renderParcelasNF();
       showToast("Nota Fiscal lançada, estoque atualizado e financeiro gerado!");
@@ -2594,6 +3077,7 @@
         valorTotal: total
       };
 
+      await registrarAuditoria("Venda registrada", `${desc} • ${fmtBRL(total)}`);
       e.target.reset();
       showToast("Venda registrada com sucesso!");
     };
@@ -2715,63 +3199,34 @@
 
       const finEl = document.getElementById("financeiroLista");
       if (finEl) {
-        finEl.innerHTML = lancEmpresa.map((l) => `
-          <div class="surface-soft rounded-xl p-3 flex justify-between items-center gap-2">
-            <div>
-              <p class="font-bold">${l.descricao}</p>
-              <p class="text-[var(--text-muted)]">Data/Venc.: ${l.data} • Status: ${l.status}</p>
+        finEl.innerHTML = lancEmpresa.map((l) => {
+          const isPago = l.status === "pago";
+          return `
+            <div class="surface-soft rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <p class="font-bold">${l.descricao}</p>
+                <p class="text-[var(--text-muted)]">Data/Venc.: ${l.data} • Status: <strong>${isPago ? "Baixado / Pago" : "Em Aberto"}</strong> ${l.formaPagamento ? "• " + l.formaPagamento : ""}</p>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
+                ${!isPago
+                  ? `<button type="button" onclick="abrirModalBaixaFinanceiro('${l.id}')" class="min-h-[36px] btn-grad-emerald rounded-xl px-3 py-1.5 font-bold">Dar Baixa</button>`
+                  : `<button type="button" onclick="excluirBaixaFinanceiro('${l.id}')" class="min-h-[36px] btn-grad-rose rounded-xl px-3 py-1.5 font-bold">Excluir Baixa</button>`
+                }
+              </div>
             </div>
-            <span class="font-bold shrink-0 ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
-          </div>
-        `).join("") || `<p class="text-[var(--text-muted)]">Sem registros financeiros.</p>`;
+          `;
+        }).join("") || `<p class="text-[var(--text-muted)]">Sem registros financeiros.</p>`;
       }
 
       const mesAtual = new Date().toISOString().slice(0, 7);
-      const hoje = new Date().toISOString().slice(0, 10);
       const fatMes = lancEmpresa.filter((l) => l.tipo === "entrada" && l.status === "pago" && (l.data || "").startsWith(mesAtual)).reduce((s, l) => s + Number(l.valor || 0), 0);
       const comPend = state.comissoes.filter((c) => c.empresaId === state.empresaId && c.status === "a_pagar").reduce((s, c) => s + Number(c.valorComissao || 0), 0);
-      const cpAberta = lancEmpresa.filter((l) => l.tipo === "saida" && l.status === "a_pagar").reduce((s, l) => s + Number(l.valor || 0), 0);
-      const agHoje = state.agendamentos.filter((a) => a.empresaId === state.empresaId && a.data === hoje).length;
+      const cpAberta = lancEmpresa.filter((l) => l.tipo === "saida" && l.status !== "pago").reduce((s, l) => s + Number(l.valor || 0), 0);
 
       document.getElementById("kpiFaturamento").textContent = fmtBRL(fatMes);
       document.getElementById("kpiComissoesPendentes").textContent = fmtBRL(comPend);
       document.getElementById("kpiContasPagar").textContent = fmtBRL(cpAberta);
-      document.getElementById("kpiAgendaHoje").textContent = String(agHoje);
-    }
-
-    function renderCharts() {
-      if (!state.autenticado) return;
-      const ctx1 = document.getElementById("chartReceitasDespesas");
-      const ctx2 = document.getElementById("chartComissoesProf");
-      if (!ctx1 || !ctx2 || typeof Chart === "undefined") return;
-
-      const lancEmpresa = state.lancamentos.filter((l) => l.empresaId === state.empresaId);
-      const rec = lancEmpresa.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
-      const desp = lancEmpresa.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
-
-      if (state.charts.rd) state.charts.rd.destroy();
-      state.charts.rd = new Chart(ctx1, {
-        type: "bar",
-        data: {
-          labels: ["Receitas", "Despesas"],
-          datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#10b981", "#f43f5e"] }]
-        },
-        options: { responsive: true }
-      });
-
-      const profMap = {};
-      state.comissoes.filter((c) => c.empresaId === state.empresaId).forEach((c) => {
-        profMap[c.profissionalNome] = (profMap[c.profissionalNome] || 0) + Number(c.valorComissao || 0);
-      });
-      if (state.charts.cp) state.charts.cp.destroy();
-      state.charts.cp = new Chart(ctx2, {
-        type: "doughnut",
-        data: {
-          labels: Object.keys(profMap).length ? Object.keys(profMap) : ["Sem dados"],
-          datasets: [{ data: Object.keys(profMap).length ? Object.values(profMap) : [1], backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#a855f7"] }]
-        },
-        options: { responsive: true }
-      });
     }
 
     window.salvarTemplatesWhatsApp = async function () {
@@ -2782,6 +3237,7 @@
         venda: document.getElementById("tplConfirmacaoVenda").value
       };
       await setDoc(doc(db, "empresas", state.empresaId), { templates }, { merge: true });
+      await registrarAuditoria("Modelos de WhatsApp salvos", `Unidade: ${state.empresaId}`);
       showToast("Modelos de WhatsApp salvos no Firebase!");
     };
 
@@ -2819,7 +3275,7 @@
         () => atualizarStatusFirebase(false)
       ));
 
-      const cols = ["clientes", "fornecedores", "profissionais", "produtos", "agendamentos", "comissoes", "planoContas", "lancamentos"];
+      const cols = ["clientes", "fornecedores", "profissionais", "produtos", "agendamentos", "comissoes", "planoContas", "lancamentos", "auditoria"];
       cols.forEach((colName) => {
         const q = query(collection(db, colName), where("empresaId", "==", state.empresaId));
         unsubs.push(onSnapshot(
@@ -2834,6 +3290,7 @@
             renderPlanoContas();
             renderAgenda();
             renderComissoes();
+            renderAuditoria();
             renderCharts();
           },
           () => atualizarStatusFirebase(false)
