@@ -98,6 +98,43 @@
       z-index: 40;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
     }
+    .slot-almoco-hatch {
+      background-color: rgba(148, 163, 184, 0.08);
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.15) 0,
+        rgba(148, 163, 184, 0.15) 6px,
+        transparent 6px,
+        transparent 12px
+      );
+    }
+    .card-ag-confirmado {
+      background: #e0f2fe;
+      border-left: 3px solid #0284c7;
+      color: #0f172a;
+    }
+    .card-ag-atendimento {
+      background: #d1fae5;
+      border-left: 3px solid #059669;
+      color: #0f172a;
+    }
+    .card-ag-encaixe {
+      background: #fef3c7;
+      border-left: 3px solid #d97706;
+      color: #0f172a;
+    }
+    [data-theme="dark"] .card-ag-confirmado {
+      background: rgba(14, 165, 233, 0.16);
+      color: #f8fafc;
+    }
+    [data-theme="dark"] .card-ag-atendimento {
+      background: rgba(16, 185, 129, 0.18);
+      color: #f8fafc;
+    }
+    [data-theme="dark"] .card-ag-encaixe {
+      background: rgba(245, 158, 11, 0.18);
+      color: #f8fafc;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -156,7 +193,7 @@
     <button data-tab="master" onclick="setTab('master')" class="nav-btn px-3 py-2 rounded-xl whitespace-nowrap text-amber-500">Master / Empresa</button>
   </nav>
 
-  <!-- Main Content (Oculto antes do login para não exibir nenhuma informação preliminar) -->
+  <!-- Main Content (Oculto antes do login) -->
   <main id="appContent" class="hidden flex-1 p-4 max-w-7xl w-full mx-auto space-y-6">
     <!-- B.I. -->
     <section id="tab-bi" class="tab-panel space-y-4">
@@ -191,91 +228,93 @@
       </div>
     </section>
 
-    <!-- AGENDA -->
+    <!-- AGENDA (GRADE MULTI-PROFISSIONAL) -->
     <section id="tab-agenda" class="tab-panel hidden space-y-4">
-      <div class="surface-card rounded-2xl p-4 space-y-4">
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold">Agenda da Barbearia</h2>
-            <p class="text-xs text-[var(--text-muted)]">Configure abertura/fechamento, almoço, intervalo entre cortes, encaixes e lembretes WhatsApp.</p>
+      <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg sm:text-xl font-bold tracking-tight mr-2">Agenda da Barbearia</h2>
+
+            <button type="button" onclick="navegarDataAgenda(-1)" title="Dia anterior" aria-label="Dia anterior" class="surface-soft hover:opacity-80 rounded-xl w-9 h-9 flex items-center justify-center font-bold text-sm">
+              &lt;
+            </button>
+
+            <div class="surface-soft rounded-xl px-3 py-1.5 flex items-center gap-2">
+              <label for="agendaData" class="sr-only">Data da Agenda</label>
+              <span id="agendaDataFormatada" class="text-xs font-bold whitespace-nowrap">Sex, 11 dez 2026</span>
+              <input type="date" id="agendaData" onchange="renderAgenda()" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer" />
+            </div>
+
+            <button type="button" onclick="navegarDataAgenda(1)" title="Próximo dia" aria-label="Próximo dia" class="surface-soft hover:opacity-80 rounded-xl w-9 h-9 flex items-center justify-center font-bold text-sm">
+              &gt;
+            </button>
+
+            <button type="button" onclick="irParaHojeAgenda()" class="surface-soft hover:opacity-80 rounded-xl px-3.5 py-2 text-xs font-bold">
+              Hoje
+            </button>
           </div>
-          <div class="flex flex-wrap gap-3 items-end text-xs">
-            <div>
-              <label for="agendaProfSelect" class="block text-[var(--text-muted)] mb-1">Profissional / Barbeiro</label>
-              <select id="agendaProfSelect" onchange="renderAgenda()" class="surface-soft rounded-xl px-3 py-2"></select>
-            </div>
-            <div>
-              <label for="agendaData" class="block text-[var(--text-muted)] mb-1">Data da Agenda</label>
-              <input type="date" id="agendaData" onchange="renderAgenda()" class="surface-soft rounded-xl px-3 py-2" />
-            </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btnToggleConfigGrade" type="button" onclick="alternarPainelConfigGrade()" class="surface-soft hover:opacity-80 rounded-xl px-4 py-2 text-xs font-bold flex items-center gap-1.5">
+              <span>🕒</span>
+              <span>Configurar horários</span>
+            </button>
+            <button id="btnAbrirModalAgendar" type="button" onclick="abrirModalNovoAgendamento()" class="btn-grad-amber rounded-xl px-4 py-2 text-xs font-bold shadow">
+              + Agendar
+            </button>
           </div>
         </div>
 
-        <div id="boxConfigGrade" class="surface-soft rounded-2xl p-3 grid grid-cols-2 md:grid-cols-6 gap-3 items-end text-xs">
-          <div>
-            <label for="gradeStatus" class="block text-[var(--text-muted)] mb-1">Status da Agenda</label>
-            <select id="gradeStatus" class="w-full surface-card rounded-xl px-2.5 py-2">
-              <option value="aberta">Aberta</option>
-              <option value="fechada">Fechada</option>
-            </select>
-          </div>
-          <div>
-            <label for="gradeInicio" class="block text-[var(--text-muted)] mb-1">Horário Inicial</label>
-            <input type="time" id="gradeInicio" value="07:00" class="w-full surface-card rounded-xl px-2.5 py-2" />
-          </div>
-          <div>
-            <label for="gradeFim" class="block text-[var(--text-muted)] mb-1">Horário Final</label>
-            <input type="time" id="gradeFim" value="17:00" class="w-full surface-card rounded-xl px-2.5 py-2" />
-          </div>
-          <div>
-            <label class="block text-[var(--text-muted)] mb-1">Almoço (Início - Fim)</label>
-            <div class="flex gap-1">
-              <input type="time" id="gradeAlmocoIni" aria-label="Início do Almoço" value="12:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
-              <input type="time" id="gradeAlmocoFim" aria-label="Fim do Almoço" value="13:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
+        <!-- Painel Retrátil: Configurar Horários / Almoço / Intervalo por Barbeiro -->
+        <div id="boxConfigGrade" class="hidden surface-soft rounded-2xl p-4 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-sm">Configurar Horários, Almoço e Intervalo do Profissional</h3>
+            <div class="min-w-[200px]">
+              <label for="agendaProfSelect" class="block text-[11px] text-[var(--text-muted)] mb-1">Profissional para Configurar</label>
+              <select id="agendaProfSelect" onchange="carregarGradeNoFormulario()" class="w-full surface-card rounded-xl px-3 py-2 font-semibold"></select>
             </div>
           </div>
-          <div>
-            <label class="block text-[var(--text-muted)] mb-1">Corte (min) + Intervalo (min)</label>
-            <div class="flex gap-1">
-              <input type="number" id="gradeDuracao" aria-label="Duração do Corte em minutos" value="40" min="10" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
-              <input type="number" id="gradeIntervalo" aria-label="Intervalo entre Cortes em minutos" value="10" min="0" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+
+          <div class="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+            <div>
+              <label for="gradeStatus" class="block text-[var(--text-muted)] mb-1">Status da Agenda</label>
+              <select id="gradeStatus" class="w-full surface-card rounded-xl px-2.5 py-2">
+                <option value="aberta">Aberta</option>
+                <option value="fechada">Fechada</option>
+              </select>
             </div>
+            <div>
+              <label for="gradeInicio" class="block text-[var(--text-muted)] mb-1">Horário Inicial</label>
+              <input type="time" id="gradeInicio" value="07:00" class="w-full surface-card rounded-xl px-2.5 py-2" />
+            </div>
+            <div>
+              <label for="gradeFim" class="block text-[var(--text-muted)] mb-1">Horário Final</label>
+              <input type="time" id="gradeFim" value="17:00" class="w-full surface-card rounded-xl px-2.5 py-2" />
+            </div>
+            <div>
+              <label class="block text-[var(--text-muted)] mb-1">Almoço (Início - Fim)</label>
+              <div class="flex gap-1">
+                <input type="time" id="gradeAlmocoIni" aria-label="Início do Almoço" value="12:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
+                <input type="time" id="gradeAlmocoFim" aria-label="Fim do Almoço" value="13:00" class="w-1/2 surface-card rounded-xl px-1.5 py-2" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[var(--text-muted)] mb-1">Corte (min) + Intervalo</label>
+              <div class="flex gap-1">
+                <input type="number" id="gradeDuracao" aria-label="Duração padrão do corte em minutos" value="40" min="10" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+                <input type="number" id="gradeIntervalo" aria-label="Intervalo entre cortes em minutos" value="10" min="0" step="5" class="w-1/2 surface-card rounded-xl px-2 py-2" />
+              </div>
+            </div>
+            <button type="button" onclick="salvarGradeBarbeiro()" class="btn-grad-emerald rounded-xl px-3 py-2.5 font-bold">
+              Salvar Grade
+            </button>
           </div>
-          <button type="button" onclick="salvarGradeBarbeiro()" class="btn-grad-amber rounded-xl px-3 py-2.5 font-semibold">
-            Salvar Grade
-          </button>
         </div>
 
-        <form id="formNovoAgendamento" onsubmit="criarAgendamento(event)" class="surface-soft rounded-2xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end text-xs">
-          <div>
-            <label for="agClienteId" class="block text-[var(--text-muted)] mb-1">Cliente</label>
-            <select id="agClienteId" required class="w-full surface-card rounded-xl px-2.5 py-2"></select>
-          </div>
-          <div>
-            <label for="agServico" class="block text-[var(--text-muted)] mb-1">Serviço / Plano Mensal</label>
-            <input type="text" id="agServico" placeholder="Ex.: Corte + Barba ou Plano Mensal" required class="w-full surface-card rounded-xl px-2.5 py-2" />
-          </div>
-          <div>
-            <label for="agHora" class="block text-[var(--text-muted)] mb-1">Horário do Atendimento</label>
-            <input type="time" id="agHora" required class="w-full surface-card rounded-xl px-2.5 py-2" />
-          </div>
-          <div>
-            <label for="agValor" class="block text-[var(--text-muted)] mb-1">Valor do Serviço (R$)</label>
-            <input type="number" id="agValor" step="0.01" min="0" value="50.00" required class="w-full surface-card rounded-xl px-2.5 py-2" />
-          </div>
-          <div>
-            <span class="block text-[var(--text-muted)] mb-1">Tipo de Horário</span>
-            <label class="flex items-center gap-2 py-2 cursor-pointer">
-              <input type="checkbox" id="agEncaixe" class="rounded" />
-              <span>Encaixe</span>
-            </label>
-          </div>
-          <button type="submit" class="btn-grad-emerald rounded-xl px-3 py-2.5 font-semibold">
-            Agendar / Encaixar
-          </button>
-        </form>
-
-        <div id="agendaLista" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <!-- Grade Principal Estilo Matriz -->
+        <div class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
+          <div id="agendaGradeMatriz" class="min-w-[780px]"></div>
+        </div>
       </div>
     </section>
 
@@ -680,6 +719,64 @@
     </section>
   </main>
 
+  <!-- Modal Novo Agendamento / Encaixe -->
+  <div id="modalNovoAgendamento" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-4">
+    <div class="surface-card rounded-2xl max-w-lg w-full p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Novo Agendamento / Encaixe</h3>
+          <p class="text-[var(--text-muted)]">Preencha os dados do cliente, profissional, horário e serviço.</p>
+        </div>
+        <button type="button" onclick="fecharModalNovoAgendamento()" class="surface-soft rounded-xl px-2.5 py-1.5 font-bold">✕</button>
+      </div>
+
+      <form id="formNovoAgendamento" onsubmit="criarAgendamento(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="agProfId" class="block text-[var(--text-muted)] mb-1">Profissional / Barbeiro</label>
+          <select id="agProfId" required class="w-full surface-soft rounded-xl px-3 py-2"></select>
+        </div>
+        <div>
+          <label for="agClienteId" class="block text-[var(--text-muted)] mb-1">Cliente</label>
+          <select id="agClienteId" required class="w-full surface-soft rounded-xl px-3 py-2"></select>
+        </div>
+        <div>
+          <label for="agServico" class="block text-[var(--text-muted)] mb-1">Serviço / Plano Mensal</label>
+          <input type="text" id="agServico" placeholder="Ex.: Corte + barba, Corte, Barba" required class="w-full surface-soft rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label for="agHora" class="block text-[var(--text-muted)] mb-1">Horário</label>
+          <input type="time" id="agHora" value="09:00" required class="w-full surface-soft rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label for="agDuracaoMin" class="block text-[var(--text-muted)] mb-1">Duração (min)</label>
+          <input type="number" id="agDuracaoMin" value="40" min="10" step="5" required class="w-full surface-soft rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label for="agValor" class="block text-[var(--text-muted)] mb-1">Valor (R$)</label>
+          <input type="number" id="agValor" step="0.01" min="0" value="50.00" required class="w-full surface-soft rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label for="agStatus" class="block text-[var(--text-muted)] mb-1">Status do Atendimento</label>
+          <select id="agStatus" class="w-full surface-soft rounded-xl px-3 py-2">
+            <option value="Confirmado">Confirmado</option>
+            <option value="Em atendimento">Em atendimento</option>
+          </select>
+        </div>
+        <div class="flex items-end pb-1">
+          <label class="flex items-center gap-2 cursor-pointer font-semibold">
+            <input type="checkbox" id="agEncaixe" class="rounded" />
+            <span>Encaixe entre horários</span>
+          </label>
+        </div>
+
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="fecharModalNovoAgendamento()" class="surface-soft rounded-xl px-4 py-2.5 font-semibold">Cancelar</button>
+          <button type="submit" class="btn-grad-emerald rounded-xl px-4 py-2.5 font-bold">Salvar Agendamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Editar Cadastro -->
   <div id="modalEditarCadastro" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-4">
     <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
@@ -885,7 +982,6 @@
     let loginPerfilAtual = "gestor";
     const fmtBRL = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-    // Toast no canto superior direito por curto período
     window.showToast = function (mensagem, tipo = "success") {
       const container = document.getElementById("toastContainer");
       if (!container) return;
@@ -934,13 +1030,12 @@
       state.planoContas = [];
       state.lancamentos = [];
       state.nfParcelas = [];
-      ["clientesGrid", "fornecedoresLista", "profissionaisGrid", "produtosGrid", "agendaLista", "caixaLista", "financeiroLista", "planoContasLista", "comissoesTableBody", "comResumoDiario"].forEach((id) => {
+      ["clientesGrid", "fornecedoresLista", "profissionaisGrid", "produtosGrid", "agendaGradeMatriz", "caixaLista", "financeiroLista", "planoContasLista", "comissoesTableBody", "comResumoDiario"].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
       });
     }
 
-    // Senha do profissional assume automaticamente os 4 últimos dígitos do celular e permite alterar
     function extrairQuatroUltimosDigitos(tel) {
       const digitos = String(tel || "").replace(/\D/g, "");
       return digitos.length >= 4 ? digitos.slice(-4) : digitos;
@@ -965,6 +1060,298 @@
     window.marcarSenhaEditProfManual = function () {
       state.senhaEditProfManual = true;
     };
+
+    // Agenda — Navegação e Grade Multi-Profissional
+    function formatarDataCabecalhoAgenda(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      const dias = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+      const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      return `${dias[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")} ${meses[dt.getMonth()]} ${dt.getFullYear()}`;
+    }
+
+    window.navegarDataAgenda = function (deltaDias) {
+      const inp = document.getElementById("agendaData");
+      if (!inp) return;
+      const base = inp.value ? new Date(inp.value + "T12:00:00") : new Date();
+      base.setDate(base.getDate() + Number(deltaDias || 0));
+      inp.value = base.toISOString().slice(0, 10);
+      renderAgenda();
+    };
+
+    window.irParaHojeAgenda = function () {
+      const inp = document.getElementById("agendaData");
+      if (!inp) return;
+      inp.value = new Date().toISOString().slice(0, 10);
+      renderAgenda();
+    };
+
+    window.alternarPainelConfigGrade = function () {
+      const box = document.getElementById("boxConfigGrade");
+      if (!box) return;
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden")) {
+        carregarGradeNoFormulario();
+      }
+    };
+
+    window.carregarGradeNoFormulario = function () {
+      const profId = document.getElementById("agendaProfSelect")?.value;
+      const prof = state.profissionais.find((p) => p.id === profId);
+      const g = prof?.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00", duracao: 40, intervalo: 10 };
+      document.getElementById("gradeStatus").value = g.status || "aberta";
+      document.getElementById("gradeInicio").value = g.inicio || "07:00";
+      document.getElementById("gradeFim").value = g.fim || "17:00";
+      document.getElementById("gradeAlmocoIni").value = g.almocoIni || "12:00";
+      document.getElementById("gradeAlmocoFim").value = g.almocoFim || "13:00";
+      document.getElementById("gradeDuracao").value = g.duracao || 40;
+      document.getElementById("gradeIntervalo").value = g.intervalo || 10;
+    };
+
+    window.abrirModalNovoAgendamento = function (profIdPre = "", horaPre = "09:00") {
+      if (!state.autenticado) return exibirTelaLoginObrigatoria();
+      const profsAtivos = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
+      const clientesAtivos = state.clientes.filter((c) => c.empresaId === state.empresaId && c.ativo !== false);
+
+      const selProf = document.getElementById("agProfId");
+      if (selProf) {
+        selProf.innerHTML = profsAtivos.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("");
+        if (profIdPre && profsAtivos.some((p) => p.id === profIdPre)) selProf.value = profIdPre;
+      }
+
+      const selCli = document.getElementById("agClienteId");
+      if (selCli) {
+        const listaCli = state.role === "cliente" && state.clienteAtivo ? [state.clienteAtivo] : clientesAtivos;
+        selCli.innerHTML = listaCli.map((c) => `<option value="${c.id}">${c.nome}</option>`).join("");
+      }
+
+      const profEscolhido = profsAtivos.find((p) => p.id === (selProf?.value || profIdPre));
+      document.getElementById("agDuracaoMin").value = profEscolhido?.grade?.duracao || 40;
+      document.getElementById("agHora").value = horaPre || "09:00";
+      document.getElementById("agEncaixe").checked = false;
+      document.getElementById("modalNovoAgendamento").classList.remove("hidden");
+    };
+
+    window.fecharModalNovoAgendamento = function () {
+      document.getElementById("modalNovoAgendamento").classList.add("hidden");
+    };
+
+    function somarMinutosHora(horaStr, minutos) {
+      const [h, m] = String(horaStr || "09:00").split(":").map(Number);
+      const totalMin = (h || 0) * 60 + (m || 0) + Number(minutos || 0);
+      const hh = String(Math.floor(totalMin / 60) % 24).padStart(2, "0");
+      const mm = String(totalMin % 60).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    window.salvarGradeBarbeiro = async function () {
+      const profId = document.getElementById("agendaProfSelect")?.value;
+      if (!profId || !state.empresaId) return;
+      const { db, doc, updateDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "profissionais", profId), {
+        grade: {
+          status: document.getElementById("gradeStatus").value,
+          inicio: document.getElementById("gradeInicio").value,
+          fim: document.getElementById("gradeFim").value,
+          almocoIni: document.getElementById("gradeAlmocoIni").value,
+          almocoFim: document.getElementById("gradeAlmocoFim").value,
+          duracao: Number(document.getElementById("gradeDuracao").value || 40),
+          intervalo: Number(document.getElementById("gradeIntervalo").value || 10)
+        }
+      });
+      showToast("Horários do profissional salvos!");
+      renderAgenda();
+    };
+
+    window.criarAgendamento = async function (e) {
+      e.preventDefault();
+      if (!state.empresaId) return;
+      const profId = document.getElementById("agProfId").value;
+      const prof = state.profissionais.find((p) => p.id === profId && p.empresaId === state.empresaId);
+      const cli = state.role === "cliente" && state.clienteAtivo
+        ? state.clienteAtivo
+        : state.clientes.find((c) => c.id === document.getElementById("agClienteId").value && c.empresaId === state.empresaId);
+      const hora = document.getElementById("agHora").value;
+      const duracaoMin = Number(document.getElementById("agDuracaoMin").value || prof?.grade?.duracao || 40);
+      const horaFim = somarMinutosHora(hora, duracaoMin);
+      const encaixe = document.getElementById("agEncaixe").checked;
+      const statusAg = encaixe ? "Encaixe" : (document.getElementById("agStatus").value || "Confirmado");
+      const data = document.getElementById("agendaData").value || new Date().toISOString().slice(0, 10);
+      const valor = Number(document.getElementById("agValor").value || 0);
+      const servico = document.getElementById("agServico").value.trim();
+
+      if (!prof || !cli) return showToast("Selecione cliente e profissional.", "warning");
+      const grade = prof.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00" };
+      if (grade.status === "fechada" && !encaixe) {
+        return showToast("Agenda fechada nesta data. Marque 'Encaixe' para agendar.", "warning");
+      }
+      if (!encaixe && hora >= grade.almocoIni && hora < grade.almocoFim) {
+        return showToast("Horário dentro do intervalo de almoço bloqueado.", "warning");
+      }
+
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "agendamentos"), {
+        empresaId: state.empresaId,
+        profissionalId: prof.id,
+        profissionalNome: prof.nome,
+        clienteId: cli.id,
+        clienteNome: cli.nome,
+        clienteWhatsapp: cli.whatsapp,
+        data,
+        hora,
+        horaFim,
+        duracaoMin,
+        servico,
+        valor,
+        status: statusAg,
+        encaixe
+      });
+
+      const perc = Number(prof.comissaoServico || 50);
+      await addDoc(collection(db, "comissoes"), {
+        empresaId: state.empresaId,
+        data,
+        profissionalId: prof.id,
+        profissionalNome: prof.nome,
+        descricao: `Serviço: ${servico} (${cli.nome})`,
+        valorBase: valor,
+        percentual: perc,
+        valorComissao: Number(((valor * perc) / 100).toFixed(2)),
+        status: "a_pagar"
+      });
+
+      e.target.reset();
+      fecharModalNovoAgendamento();
+      showToast(encaixe ? "Encaixe adicionado na agenda!" : "Agendamento criado com sucesso!");
+    };
+
+    window.alternarStatusAgendamento = async function (agId) {
+      if (!state.empresaId || state.role === "cliente") return;
+      const ag = state.agendamentos.find((a) => a.id === agId);
+      if (!ag) return;
+      const proximoStatus = ag.status === "Em atendimento" ? "Confirmado" : "Em atendimento";
+      const { db, doc, updateDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "agendamentos", agId), { status: proximoStatus });
+      showToast(`Status alterado para: ${proximoStatus}`);
+    };
+
+    function renderAgenda() {
+      if (!state.autenticado) return;
+      const dataInput = document.getElementById("agendaData");
+      if (!dataInput.value) dataInput.value = new Date().toISOString().slice(0, 10);
+      const dataSel = dataInput.value;
+
+      const labelData = document.getElementById("agendaDataFormatada");
+      if (labelData) labelData.textContent = formatarDataCabecalhoAgenda(dataSel);
+
+      const matrizEl = document.getElementById("agendaGradeMatriz");
+      if (!matrizEl) return;
+
+      const profs = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
+      if (!profs.length) {
+        matrizEl.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-muted)]">Cadastre profissionais na aba <strong>Profissionais</strong> para exibir as colunas da agenda.</div>`;
+        return;
+      }
+
+      const agsDia = state.agendamentos.filter((a) => {
+        if (a.empresaId !== state.empresaId || a.data !== dataSel) return false;
+        if (state.role === "cliente" && state.clienteAtivo) return a.clienteId === state.clienteAtivo.id;
+        return true;
+      });
+
+      const horasPadrao = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
+      const horasAg = agsDia.map((a) => String(a.hora || "").slice(0, 2) + ":00").filter((h) => /^\d{2}:00$/.test(h));
+      const horas = Array.from(new Set([...horasPadrao, ...horasAg])).sort();
+      const colsStyle = `grid-template-columns: 76px repeat(${profs.length}, minmax(195px, 1fr));`;
+
+      const headerHtml = `
+        <div class="grid border-b border-[var(--border-color)] surface-soft" style="${colsStyle}">
+          <div class="p-3 text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center border-r border-[var(--border-color)]">
+            Horário
+          </div>
+          ${profs.map((p) => {
+            const qtdProf = agsDia.filter((a) => a.profissionalId === p.id).length;
+            return `
+              <div class="p-3 flex items-center gap-3 border-r last:border-r-0 border-[var(--border-color)]">
+                <img src="${p.fotoUrl || "./logo.png"}" alt="Foto de ${p.nome}" onclick="toggleZoom(this)" class="zoomable-photo w-11 h-11 rounded-full object-cover shrink-0 border border-[var(--border-color)]" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+                    <p class="font-bold text-sm truncate">${p.nome}</p>
+                  </div>
+                  <p class="text-[11px] text-[var(--text-muted)]">${qtdProf} ${qtdProf === 1 ? "agendamento" : "agendamentos"}</p>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      const linhasHtml = horas.map((horaFaixa) => {
+        const horaPrefix = horaFaixa.slice(0, 2);
+        return `
+          <div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[104px]" style="${colsStyle}">
+            <div class="p-3 text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">
+              ${horaFaixa}
+            </div>
+            ${profs.map((p) => {
+              const g = p.grade || { almocoIni: "12:00", almocoFim: "13:00", duracao: 60 };
+              const itensCelula = agsDia.filter((a) => a.profissionalId === p.id && String(a.hora || "").startsWith(horaPrefix + ":"));
+              const isAlmoco = !itensCelula.length && g.almocoIni && g.almocoFim && horaFaixa >= g.almocoIni && horaFaixa < g.almocoFim;
+
+              if (isAlmoco) {
+                return `
+                  <div class="slot-almoco-hatch p-2.5 border-r last:border-r-0 border-[var(--border-color)] flex flex-col justify-center">
+                    <p class="font-bold text-xs text-[var(--text-muted)]">Almoço</p>
+                    <p class="text-[11px] text-[var(--text-muted)]">${g.almocoIni} – ${g.almocoFim} (60 min)</p>
+                  </div>
+                `;
+              }
+
+              return `
+                <div onclick="${state.role !== "cliente" ? `abrirModalNovoAgendamento('${p.id}', '${horaFaixa}')` : ""}" class="p-2 border-r last:border-r-0 border-[var(--border-color)] space-y-2 ${state.role !== "cliente" ? "cursor-pointer hover:bg-black/[0.02]" : ""}">
+                  ${itensCelula.map((a) => {
+                    const isEncaixe = Boolean(a.encaixe || a.status === "Encaixe");
+                    const isAtend = !isEncaixe && a.status === "Em atendimento";
+                    const cardClass = isEncaixe ? "card-ag-encaixe" : (isAtend ? "card-ag-atendimento" : "card-ag-confirmado");
+                    const badgeClass = isEncaixe ? "bg-amber-200/80 text-amber-900" : (isAtend ? "bg-emerald-600 text-white" : "bg-sky-200/80 text-sky-900");
+                    const badgeTexto = isEncaixe ? "Encaixe" : (isAtend ? "Em atendimento" : "Confirmado");
+                    const durExib = a.duracaoMin || p.grade?.duracao || 40;
+                    const fimExib = a.horaFim || somarMinutosHora(a.hora, durExib);
+
+                    return `
+                      <div onclick="event.stopPropagation()" class="${cardClass} rounded-xl p-2.5 space-y-1 shadow-sm">
+                        <div class="flex items-start justify-between gap-1.5">
+                          <p class="font-bold text-xs leading-tight">${a.clienteNome}</p>
+                          <button type="button" onclick="alternarStatusAgendamento('${a.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeClass}">
+                            ${badgeTexto}
+                          </button>
+                        </div>
+                        <p class="text-[11px] opacity-85">${a.servico}</p>
+                        <p class="text-[11px] opacity-75">${a.hora} – ${fimExib} (${durExib} min)</p>
+                        ${state.role !== "cliente" ? `
+                          <div class="flex items-center gap-1.5 pt-1">
+                            <button type="button" onclick="enviarWhatsAppAgendamento('${a.id}')" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">
+                              WhatsApp
+                            </button>
+                            <button type="button" onclick="emitirReciboAgendamentoPDF('${a.id}')" class="px-2 py-0.5 rounded-lg bg-sky-600 text-white text-[10px] font-bold">
+                              PDF
+                            </button>
+                          </div>
+                        ` : ""}
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }).join("");
+
+      matrizEl.innerHTML = headerHtml + linhasHtml;
+    }
 
     // Editar / Inativar / Excluir Cadastros
     window.abrirModalEditar = function (tipo, id) {
@@ -1092,9 +1479,7 @@
     };
 
     function possuiMovimentoVinculado(tipo, id) {
-      if (tipo === "cliente") {
-        return state.agendamentos.some((a) => a.clienteId === id);
-      }
+      if (tipo === "cliente") return state.agendamentos.some((a) => a.clienteId === id);
       if (tipo === "profissional") {
         return state.agendamentos.some((a) => a.profissionalId === id) ||
           state.comissoes.some((c) => c.profissionalId === id);
@@ -1149,7 +1534,7 @@
       `;
     }
 
-    // Login obrigatório a cada acesso e Logout
+    // Login obrigatório e Logout
     function exibirTelaLoginObrigatoria() {
       state.autenticado = false;
       state.role = null;
@@ -1173,9 +1558,7 @@
     }
 
     window.abrirTelaLogout = function () {
-      if (!state.autenticado) {
-        return exibirTelaLoginObrigatoria();
-      }
+      if (!state.autenticado) return exibirTelaLoginObrigatoria();
       document.getElementById("logoutResumoSessao").textContent =
         `Unidade: ${state.empresaAtual?.nome || state.empresaId} • Perfil: ${state.role}`;
       document.getElementById("modalLogout").classList.remove("hidden");
@@ -1322,9 +1705,9 @@
       docPdf.setFontSize(9);
       docPdf.text(`Unidade: ${state.empresaId} | Gerado em: ${new Date().toLocaleString("pt-BR")}`, 43, y + 10);
 
-      const baseLista = modo === "caixa"
+      const baseLista = (modo === "caixa"
         ? state.lancamentos.filter((l) => l.status === "pago")
-        : state.lancamentos;
+        : state.lancamentos).filter((l) => l.empresaId === state.empresaId);
 
       const entradas = baseLista.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
       const saidas = baseLista.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
@@ -1400,8 +1783,8 @@
       const btnPagarCom = document.getElementById("btnPagarComissao");
       if (btnPagarCom) btnPagarCom.classList.toggle("hidden", state.role === "barbeiro" || state.role === "cliente");
 
-      const boxGrade = document.getElementById("boxConfigGrade");
-      if (boxGrade) boxGrade.classList.toggle("hidden", state.role === "cliente");
+      const btnCfgGrade = document.getElementById("btnToggleConfigGrade");
+      if (btnCfgGrade) btnCfgGrade.classList.toggle("hidden", state.role === "cliente");
 
       const abaAtual = document.querySelector(".tab-panel:not(.hidden)")?.id?.replace("tab-", "");
       if (!abaAtual || !permitidas.includes(abaAtual)) {
@@ -1410,9 +1793,7 @@
     }
 
     window.setTab = function (tabName) {
-      if (!state.autenticado) {
-        return exibirTelaLoginObrigatoria();
-      }
+      if (!state.autenticado) return exibirTelaLoginObrigatoria();
       const permitidas = PERMISSOES_ABAS[state.role] || [];
       if (!permitidas.includes(tabName)) {
         return showToast("Seu perfil não possui acesso a este menu.", "warning");
@@ -1425,6 +1806,7 @@
         b.className = "nav-btn px-3 py-2 rounded-xl whitespace-nowrap " + (active ? "btn-grad-amber font-bold" : "surface-soft") + hiddenCls;
       });
       if (tabName === "bi") renderCharts();
+      if (tabName === "agenda") renderAgenda();
     };
 
     function popularSelectLoginEmpresas() {
@@ -1902,79 +2284,6 @@
       showToast("Produto cadastrado com sucesso!");
     };
 
-    window.salvarGradeBarbeiro = async function () {
-      const profId = document.getElementById("agendaProfSelect").value;
-      if (!profId || !state.empresaId) return;
-      const { db, doc, updateDoc } = window.MAAF_ENV;
-      await updateDoc(doc(db, "profissionais", profId), {
-        grade: {
-          status: document.getElementById("gradeStatus").value,
-          inicio: document.getElementById("gradeInicio").value,
-          fim: document.getElementById("gradeFim").value,
-          almocoIni: document.getElementById("gradeAlmocoIni").value,
-          almocoFim: document.getElementById("gradeAlmocoFim").value,
-          duracao: Number(document.getElementById("gradeDuracao").value || 40),
-          intervalo: Number(document.getElementById("gradeIntervalo").value || 10)
-        }
-      });
-      showToast("Grade da agenda salva!");
-    };
-
-    window.criarAgendamento = async function (e) {
-      e.preventDefault();
-      if (!state.empresaId) return;
-      const profId = document.getElementById("agendaProfSelect").value;
-      const prof = state.profissionais.find((p) => p.id === profId && p.empresaId === state.empresaId);
-      const cli = state.role === "cliente" && state.clienteAtivo
-        ? state.clienteAtivo
-        : state.clientes.find((c) => c.id === document.getElementById("agClienteId").value && c.empresaId === state.empresaId);
-      const hora = document.getElementById("agHora").value;
-      const encaixe = document.getElementById("agEncaixe").checked;
-      const data = document.getElementById("agendaData").value;
-      const valor = Number(document.getElementById("agValor").value || 0);
-      const servico = document.getElementById("agServico").value.trim();
-
-      if (!prof || !cli) return showToast("Selecione cliente e profissional.", "warning");
-      const grade = prof.grade || { status: "aberta", inicio: "07:00", fim: "17:00", almocoIni: "12:00", almocoFim: "13:00" };
-      if (grade.status === "fechada" && !encaixe) {
-        return showToast("Agenda fechada nesta data. Marque 'Encaixe' para agendar.", "warning");
-      }
-      if (!encaixe && hora >= grade.almocoIni && hora < grade.almocoFim) {
-        return showToast("Horário dentro do intervalo de almoço bloqueado.", "warning");
-      }
-
-      const { db, collection, addDoc } = window.MAAF_ENV;
-      await addDoc(collection(db, "agendamentos"), {
-        empresaId: state.empresaId,
-        profissionalId: prof.id,
-        profissionalNome: prof.nome,
-        clienteId: cli.id,
-        clienteNome: cli.nome,
-        clienteWhatsapp: cli.whatsapp,
-        data,
-        hora,
-        servico,
-        valor,
-        encaixe
-      });
-
-      const perc = Number(prof.comissaoServico || 50);
-      await addDoc(collection(db, "comissoes"), {
-        empresaId: state.empresaId,
-        data,
-        profissionalId: prof.id,
-        profissionalNome: prof.nome,
-        descricao: `Serviço: ${servico} (${cli.nome})`,
-        valorBase: valor,
-        percentual: perc,
-        valorComissao: Number(((valor * perc) / 100).toFixed(2)),
-        status: "a_pagar"
-      });
-
-      e.target.reset();
-      showToast(encaixe ? "Encaixe registrado na agenda!" : "Agendamento confirmado!");
-    };
-
     window.enviarWhatsAppAgendamento = function (agId) {
       const ag = state.agendamentos.find((a) => a.id === agId);
       if (!ag) return;
@@ -1990,55 +2299,6 @@
       window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, "_blank");
       showToast("Lembrete preparado para envio no WhatsApp!");
     };
-
-    function renderAgenda() {
-      if (!state.autenticado) return;
-      const dataInput = document.getElementById("agendaData");
-      if (!dataInput.value) dataInput.value = new Date().toISOString().slice(0, 10);
-      const profId = document.getElementById("agendaProfSelect").value;
-      const prof = state.profissionais.find((p) => p.id === profId);
-
-      if (prof?.grade) {
-        document.getElementById("gradeStatus").value = prof.grade.status || "aberta";
-        document.getElementById("gradeInicio").value = prof.grade.inicio || "07:00";
-        document.getElementById("gradeFim").value = prof.grade.fim || "17:00";
-        document.getElementById("gradeAlmocoIni").value = prof.grade.almocoIni || "12:00";
-        document.getElementById("gradeAlmocoFim").value = prof.grade.almocoFim || "13:00";
-        document.getElementById("gradeDuracao").value = prof.grade.duracao || 40;
-        document.getElementById("gradeIntervalo").value = prof.grade.intervalo || 10;
-      }
-
-      const itens = state.agendamentos
-        .filter((a) => {
-          if (a.empresaId !== state.empresaId) return false;
-          if (state.role === "cliente" && state.clienteAtivo) {
-            return a.clienteId === state.clienteAtivo.id;
-          }
-          return (!profId || a.profissionalId === profId) && a.data === dataInput.value;
-        })
-        .sort((a, b) => a.hora.localeCompare(b.hora));
-
-      document.getElementById("agendaLista").innerHTML = itens.length ? itens.map((a) => `
-        <div class="surface-soft rounded-2xl p-3 space-y-2 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-sm text-amber-500">${a.data} • ${a.hora} ${a.encaixe ? '<span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-600">ENCAIXE</span>' : ""}</span>
-            <span class="font-semibold">${fmtBRL(a.valor)}</span>
-          </div>
-          <p class="font-bold">${a.clienteNome}</p>
-          <p class="text-[var(--text-muted)]">${a.servico} • ${a.profissionalNome}</p>
-          ${state.role !== "cliente" ? `
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="enviarWhatsAppAgendamento('${a.id}')" class="btn-grad-emerald rounded-xl py-2 font-semibold">
-                WhatsApp 💬
-              </button>
-              <button type="button" onclick="emitirReciboAgendamentoPDF('${a.id}')" class="btn-grad-sky rounded-xl py-2 font-semibold">
-                Recibo PDF
-              </button>
-            </div>
-          ` : ""}
-        </div>
-      `).join("") : `<p class="text-xs text-[var(--text-muted)] col-span-full">Nenhum horário agendado nesta data.</p>`;
-    }
 
     let comissoesSelecionadas = new Set();
 
@@ -2325,15 +2585,20 @@
 
     function renderSelectsAndCards() {
       if (!state.autenticado) return;
-      const clientesAtivos = state.clientes.filter((c) => c.empresaId === state.empresaId && c.ativo !== false);
       const profsAtivos = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
       const prodsAtivos = state.produtos.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
 
-      const cliSel = document.getElementById("agClienteId");
-      if (cliSel) {
-        const listaCli = state.role === "cliente" && state.clienteAtivo ? [state.clienteAtivo] : clientesAtivos;
-        cliSel.innerHTML = listaCli.map((c) => `<option value="${c.id}">${c.nome}</option>`).join("");
+      const agProfCfg = document.getElementById("agendaProfSelect");
+      const comProf = document.getElementById("comFiltroProf");
+      const vendaProf = document.getElementById("vendaProfId");
+      const profOpts = profsAtivos.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("");
+      if (agProfCfg) {
+        const prev = agProfCfg.value;
+        agProfCfg.innerHTML = profOpts;
+        if (prev && profsAtivos.some((p) => p.id === prev)) agProfCfg.value = prev;
       }
+      if (comProf) comProf.innerHTML = `<option value="">Todos os profissionais</option>` + profOpts;
+      if (vendaProf) vendaProf.innerHTML = `<option value="">Sem comissão de venda</option>` + profOpts;
 
       const cliGrid = document.getElementById("clientesGrid");
       if (cliGrid) {
@@ -2373,18 +2638,6 @@
           `;
         }).join("");
       }
-
-      const agProf = document.getElementById("agendaProfSelect");
-      const comProf = document.getElementById("comFiltroProf");
-      const vendaProf = document.getElementById("vendaProfId");
-      const profOpts = profsAtivos.map((p) => `<option value="${p.id}">${p.nome}</option>`).join("");
-      if (agProf) {
-        const prev = agProf.value;
-        agProf.innerHTML = profOpts;
-        if (prev && profsAtivos.some((p) => p.id === prev)) agProf.value = prev;
-      }
-      if (comProf) comProf.innerHTML = `<option value="">Todos os profissionais</option>` + profOpts;
-      if (vendaProf) vendaProf.innerHTML = `<option value="">Sem comissão de venda</option>` + profOpts;
 
       const profGrid = document.getElementById("profissionaisGrid");
       if (profGrid) {
