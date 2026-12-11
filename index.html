@@ -259,103 +259,120 @@
 
   <!-- Conteúdo Principal -->
   <main id="appContent" class="hidden flex-1 p-2.5 sm:p-4 pb-24 sm:pb-6 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6">
-    <!-- B.I. (Visão Geral — Padrão MAAF LAVA JATO) -->
-    <section id="tab-bi" class="tab-panel space-y-3 sm:space-y-4">
+    <!-- B.I. (Visão Geral — Padrão MAAF LAVA JATO, Compacto no Smartphone) -->
+    <section id="tab-bi" class="tab-panel space-y-2 sm:space-y-4">
       <!-- Hero Banner Azul Degradê -->
-      <div class="hero-banner-maaf rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div class="min-w-0">
-          <p id="biBannerEmpresa" class="text-[11px] sm:text-xs font-semibold text-blue-200 tracking-wide">MAAF BARBER</p>
-          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">Visão geral</h2>
-          <p id="biBannerPeriodoTexto" class="text-[11px] sm:text-xs text-blue-200/90 mt-1">Hoje</p>
+      <div class="hero-banner-maaf rounded-xl sm:rounded-2xl p-2.5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+        <div class="flex items-center justify-between sm:block gap-2 min-w-0">
+          <div class="min-w-0">
+            <p id="biBannerEmpresa" class="text-[9px] sm:text-xs font-semibold text-blue-200 tracking-wide truncate">MAAF BARBER</p>
+            <h2 class="text-lg sm:text-3xl font-extrabold tracking-tight leading-none sm:leading-tight">Visão geral</h2>
+          </div>
+          <p id="biBannerPeriodoTexto" class="text-[10px] sm:text-xs text-blue-200/90 sm:mt-1 shrink-0">Hoje</p>
         </div>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          <div class="flex items-center gap-1.5 bg-white/10 backdrop-blur-sm rounded-xl px-2.5 py-1.5 border border-white/15">
-            <label for="biPeriodoSelect" class="text-[11px] text-blue-100 font-semibold">Período</label>
-            <select id="biPeriodoSelect" onchange="renderCharts()" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer">
+        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2">
+          <div class="flex items-center gap-1 bg-white/10 backdrop-blur-sm rounded-lg sm:rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 border border-white/15">
+            <label for="biPeriodoSelect" class="text-[10px] sm:text-[11px] text-blue-100 font-semibold">Período</label>
+            <select id="biPeriodoSelect" onchange="renderCharts()" class="bg-transparent text-white text-[11px] sm:text-xs font-bold focus:outline-none cursor-pointer">
               <option value="1" class="text-slate-900">Hoje</option>
               <option value="7" selected class="text-slate-900">7 dias</option>
               <option value="30" class="text-slate-900">30 dias</option>
             </select>
           </div>
-          <button type="button" onclick="abrirModalNovoAgendamento('', '09:00', false)" class="bg-white text-blue-950 hover:bg-blue-50 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-md transition">
+          <button type="button" onclick="abrirModalNovoAgendamento('', '09:00', false)" class="bg-white text-blue-950 hover:bg-blue-50 rounded-lg sm:rounded-xl px-2.5 py-1 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-extrabold shadow-md transition">
             + Agendar
           </button>
         </div>
       </div>
 
-      <!-- Cards KPI (estilo MAAF Lava Jato, compactos no smartphone) -->
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
-        <div class="kpi-card-maaf p-3 sm:p-4" style="--kpi-accent: #2563eb;">
-          <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-600 flex items-center justify-center text-sm mb-2">💳</div>
-          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Saldo de caixa</p>
-          <p id="kpiFaturamento" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
-          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">No período</p>
+      <!-- Cards KPI (compactos no smartphone para liberar espaço aos gráficos) -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-3.5">
+        <div class="kpi-card-maaf p-2 sm:p-4" style="--kpi-accent: #2563eb;">
+          <div class="flex items-center gap-1.5 sm:block">
+            <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-blue-500/15 text-blue-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">💳</div>
+            <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] truncate">Saldo de caixa</p>
+          </div>
+          <p id="kpiFaturamento" class="text-sm sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)] leading-tight">R$ 0,00</p>
+          <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">No período</p>
         </div>
 
-        <button type="button" onclick="setTab('agenda')" class="kpi-card-maaf p-3 sm:p-4 text-left transition hover:opacity-95" style="--kpi-accent: #0ea5e9;">
-          <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-600 flex items-center justify-center text-sm mb-2">📅</div>
-          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Agendamentos hoje</p>
-          <p id="kpiAgendaHoje" class="text-sm sm:text-lg font-extrabold mt-0.5 text-sky-600 leading-tight">0 agend. • 0 livres</p>
-          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Agora</p>
+        <button type="button" onclick="setTab('agenda')" class="kpi-card-maaf p-2 sm:p-4 text-left transition hover:opacity-95" style="--kpi-accent: #0ea5e9;">
+          <div class="flex items-center gap-1.5 sm:block">
+            <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-sky-500/15 text-sky-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">📅</div>
+            <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] truncate">Agendamentos hoje</p>
+          </div>
+          <p id="kpiAgendaHoje" class="text-xs sm:text-lg font-extrabold mt-0.5 text-sky-600 leading-tight">0 agend. • 0 livres</p>
+          <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Agora</p>
         </button>
 
-        <div class="kpi-card-maaf p-3 sm:p-4" style="--kpi-accent: #10b981;">
-          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-sm mb-2">✂️</div>
-          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Comissões a pagar</p>
-          <p id="kpiComissoesPendentes" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
-          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+        <div class="kpi-card-maaf p-2 sm:p-4" style="--kpi-accent: #10b981;">
+          <div class="flex items-center gap-1.5 sm:block">
+            <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">✂️</div>
+            <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] truncate">Comissões a pagar</p>
+          </div>
+          <p id="kpiComissoesPendentes" class="text-sm sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)] leading-tight">R$ 0,00</p>
+          <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Em aberto</p>
         </div>
 
-        <div class="kpi-card-maaf p-3 sm:p-4" style="--kpi-accent: #9333ea;">
-          <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-600 flex items-center justify-center text-sm mb-2">📄</div>
-          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Contas a receber</p>
-          <p id="kpiContasReceber" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
-          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+        <div class="kpi-card-maaf p-2 sm:p-4" style="--kpi-accent: #9333ea;">
+          <div class="flex items-center gap-1.5 sm:block">
+            <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-purple-500/15 text-purple-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">📄</div>
+            <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] truncate">Contas a receber</p>
+          </div>
+          <p id="kpiContasReceber" class="text-sm sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)] leading-tight">R$ 0,00</p>
+          <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Em aberto</p>
         </div>
 
-        <div class="kpi-card-maaf p-3 sm:p-4 col-span-2 md:col-span-1" style="--kpi-accent: #d97706;">
-          <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center text-sm mb-2">🧾</div>
-          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Contas a pagar</p>
-          <p id="kpiContasPagar" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
-          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+        <div class="kpi-card-maaf p-2 sm:p-4 col-span-2 md:col-span-1 flex items-center justify-between sm:block" style="--kpi-accent: #d97706;">
+          <div class="flex items-center gap-1.5 sm:block">
+            <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">🧾</div>
+            <div>
+              <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)]">Contas a pagar</p>
+              <p class="text-[9px] sm:hidden text-[var(--text-muted)]">Em aberto</p>
+            </div>
+          </div>
+          <div class="text-right sm:text-left">
+            <p id="kpiContasPagar" class="text-sm sm:text-xl font-extrabold sm:mt-0.5 text-[var(--text-main)] leading-tight">R$ 0,00</p>
+            <p class="hidden sm:block text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+          </div>
         </div>
       </div>
 
-      <!-- Navegação de Data do BI (inclui datas posteriores) -->
-      <div class="surface-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <!-- Navegação de Data do BI (compacta no smartphone) -->
+      <div class="surface-card rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 text-xs">
         <div>
-          <h3 class="font-bold text-xs sm:text-sm">Data de Referência dos Gráficos</h3>
-          <p class="text-[11px] text-[var(--text-muted)]">Avance ou retorne datas para acompanhar a agenda.</p>
+          <h3 class="font-bold text-[11px] sm:text-sm">Data de Referência dos Gráficos</h3>
+          <p class="hidden sm:block text-[11px] text-[var(--text-muted)]">Avance ou retorne datas para acompanhar a agenda.</p>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" onclick="navegarDataBI(-1)" aria-label="Dia anterior" class="btn-3d-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&lt;</button>
+        <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+          <button type="button" onclick="navegarDataBI(-1)" aria-label="Dia anterior" class="btn-3d-soft rounded-lg sm:rounded-xl w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center font-bold text-xs">&lt;</button>
           <label for="biDataRef" class="sr-only">Data do BI</label>
-          <input type="date" id="biDataRef" onchange="renderCharts()" class="surface-soft rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
-          <button type="button" onclick="navegarDataBI(1)" aria-label="Próximo dia" class="btn-3d-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&gt;</button>
-          <button type="button" onclick="irParaHojeBI()" class="btn-3d-soft rounded-xl px-3 py-1.5 text-xs font-bold">Hoje</button>
+          <input type="date" id="biDataRef" onchange="renderCharts()" class="surface-soft rounded-lg sm:rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 text-[11px] sm:text-xs font-semibold" />
+          <button type="button" onclick="navegarDataBI(1)" aria-label="Próximo dia" class="btn-3d-soft rounded-lg sm:rounded-xl w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center font-bold text-xs">&gt;</button>
+          <button type="button" onclick="irParaHojeBI()" class="btn-3d-soft rounded-lg sm:rounded-xl px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] sm:text-xs font-bold">Hoje</button>
         </div>
       </div>
 
       <!-- 1º Gráfico: Horários Agendados x Livres por Profissional -->
-      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
           <h3 id="tituloOcupacaoGeralBI" class="font-bold text-xs sm:text-sm">1. Horários Agendados x Livres por Profissional</h3>
           <span id="badgeResumoOcupacaoBI" class="text-[11px] font-bold text-sky-600">0 agendados • 0 livres</span>
         </div>
-        <div id="biGraficosProfissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        <div id="biGraficosProfissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
       </div>
 
       <!-- 2º Gráfico: Comissões por Profissional (compacto) + 3º Gráfico: Fluxo de Caixa (Receitas x Despesas) -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
-        <div class="surface-card rounded-2xl p-3 sm:p-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5 sm:gap-4">
+        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
           <h3 class="font-bold text-xs sm:text-sm mb-2">2. Comissões por Profissional</h3>
           <div class="h-32 max-w-[210px] mx-auto">
             <canvas id="chartComissoesProf"></canvas>
           </div>
         </div>
 
-        <div class="surface-card rounded-2xl p-3 sm:p-4 lg:col-span-2">
+        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4 lg:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h3 class="font-bold text-xs sm:text-sm">3. Fluxo de caixa (Receitas x Despesas)</h3>
             <div class="flex items-center gap-3 text-[11px] font-bold">
