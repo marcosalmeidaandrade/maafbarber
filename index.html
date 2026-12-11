@@ -58,17 +58,23 @@
       --text-muted: #94a3b8;
       --border-color: rgba(148, 163, 184, 0.16);
     }
-    body {
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
       background: var(--bg-main);
       color: var(--text-main);
       font-family: Inter, system-ui, -apple-system, sans-serif;
     }
     button, select, input, textarea {
       font-size: 14px;
+      max-width: 100%;
     }
     @media (max-width: 640px) {
       button, select, input {
-        min-height: 42px;
+        min-height: 40px;
       }
     }
     .surface-card {
@@ -104,7 +110,7 @@
     }
     .zoomable-photo.is-zoomed {
       cursor: zoom-out;
-      transform: scale(2.2);
+      transform: scale(2.1);
       z-index: 40;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
     }
@@ -164,119 +170,114 @@
   </div>
 
   <!-- Topbar -->
-  <header class="sticky top-0 z-30 surface-card px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <img id="headerCompanyLogo" src="./logo.png" alt="Logo da Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover surface-soft shrink-0" />
+  <header class="sticky top-0 z-30 surface-card px-2.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <img id="headerCompanyLogo" src="./logo.png" alt="Logo da Empresa" onclick="toggleZoom(this)" class="zoomable-photo w-9 h-9 sm:w-11 sm:h-11 rounded-xl object-cover surface-soft shrink-0" />
       <div class="min-w-0">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span id="activeEmpresaNome" class="font-bold text-sm sm:text-base tracking-tight truncate">MAAF BARBER</span>
-          <span class="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 font-semibold">MAAF SISTEMAS</span>
-          <span id="firebaseStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold">
-            ● Firebase (maafbarber)
+          <span id="activeEmpresaNome" class="font-bold text-xs sm:text-base tracking-tight truncate">MAAF BARBER</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-semibold">MAAF SISTEMAS</span>
+          <span id="firebaseStatusBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold">
+            ● Firebase
           </span>
         </div>
-        <p id="activeEmpresaSub" class="text-[11px] sm:text-xs text-[var(--text-muted)] truncate">Acesso bloqueado até autenticação</p>
+        <p id="activeEmpresaSub" class="text-[11px] text-[var(--text-muted)] truncate">Acesso bloqueado até autenticação</p>
       </div>
     </div>
 
-    <div class="flex items-end gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-end">
-      <div id="boxTopEmpresaSelector" class="hidden flex-1 sm:flex-initial min-w-[140px]">
-        <label for="empresaSelector" class="block text-[10px] text-[var(--text-muted)] mb-0.5">Unidade Ativa</label>
-        <select id="empresaSelector" onchange="switchEmpresaContext(this.value)" class="w-full surface-soft rounded-xl px-2.5 py-1.5 text-xs font-medium"></select>
+    <div class="flex items-center gap-1.5 flex-wrap justify-end">
+      <div id="boxTopEmpresaSelector" class="hidden min-w-[125px]">
+        <label for="empresaSelector" class="sr-only">Unidade Ativa</label>
+        <select id="empresaSelector" onchange="switchEmpresaContext(this.value)" class="w-full surface-soft rounded-xl px-2 py-1.5 text-xs font-medium"></select>
       </div>
-      <button type="button" onclick="toggleTheme()" class="surface-soft rounded-xl px-3 py-2 text-xs font-bold whitespace-nowrap">
+      <button type="button" onclick="toggleTheme()" class="surface-soft rounded-xl px-2.5 py-1.5 text-xs font-bold whitespace-nowrap">
         Tema
       </button>
-      <button id="btnTopLogout" type="button" onclick="abrirTelaLogout()" class="hidden btn-grad-rose rounded-xl px-3.5 py-2 text-xs font-bold shadow whitespace-nowrap">
-        Sair / Logout
+      <button id="btnTopLogout" type="button" onclick="abrirTelaLogout()" class="hidden btn-grad-rose rounded-xl px-3 py-1.5 text-xs font-bold shadow whitespace-nowrap">
+        Sair
       </button>
     </div>
   </header>
 
-  <!-- Navigation -->
-  <nav id="mainNav" style="-webkit-overflow-scrolling: touch;" class="hidden surface-card border-t-0 px-2.5 sm:px-3 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
-    <button data-tab="bi" onclick="setTab('bi')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">B.I. &amp; Painel</button>
-    <button data-tab="agenda" onclick="setTab('agenda')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Agenda</button>
-    <button data-tab="comissoes" onclick="setTab('comissoes')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Comissões</button>
-    <button data-tab="caixa" onclick="setTab('caixa')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Caixa</button>
-    <button data-tab="financeiro" onclick="setTab('financeiro')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Financeiro</button>
-    <button data-tab="planocontas" onclick="setTab('planocontas')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Plano de Contas</button>
-    <button data-tab="clientes" onclick="setTab('clientes')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Clientes</button>
-    <button data-tab="fornecedores" onclick="setTab('fornecedores')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Fornecedores</button>
-    <button data-tab="profissionais" onclick="setTab('profissionais')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Profissionais</button>
-    <button data-tab="estoque" onclick="setTab('estoque')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Estoque &amp; NF</button>
-    <button data-tab="vendas" onclick="setTab('vendas')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Vendas &amp; Planos</button>
-    <button data-tab="whatsapp" onclick="setTab('whatsapp')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">WhatsApp</button>
-    <button data-tab="auditoria" onclick="setTab('auditoria')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap">Auditoria</button>
-    <button data-tab="master" onclick="setTab('master')" class="nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap text-amber-500">Master / Empresa</button>
+  <!-- Navigation (desenho aplicado no carregamento) -->
+  <nav id="mainNav" style="-webkit-overflow-scrolling: touch;" class="hidden surface-card border-t-0 px-2 py-2 flex gap-1.5 overflow-x-auto text-xs font-semibold">
+    <button data-tab="bi" onclick="setTab('bi')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">B.I. &amp; Painel</button>
+    <button data-tab="agenda" onclick="setTab('agenda')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Agenda</button>
+    <button data-tab="comissoes" onclick="setTab('comissoes')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Comissões</button>
+    <button data-tab="caixa" onclick="setTab('caixa')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Caixa</button>
+    <button data-tab="financeiro" onclick="setTab('financeiro')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Financeiro</button>
+    <button data-tab="planocontas" onclick="setTab('planocontas')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Plano de Contas</button>
+    <button data-tab="clientes" onclick="setTab('clientes')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Clientes</button>
+    <button data-tab="fornecedores" onclick="setTab('fornecedores')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Fornecedores</button>
+    <button data-tab="profissionais" onclick="setTab('profissionais')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Profissionais</button>
+    <button data-tab="estoque" onclick="setTab('estoque')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Estoque &amp; NF</button>
+    <button data-tab="vendas" onclick="setTab('vendas')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Vendas &amp; Planos</button>
+    <button data-tab="whatsapp" onclick="setTab('whatsapp')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">WhatsApp</button>
+    <button data-tab="auditoria" onclick="setTab('auditoria')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap">Auditoria</button>
+    <button data-tab="master" onclick="setTab('master')" class="nav-btn surface-soft px-3 py-2 rounded-xl whitespace-nowrap text-amber-600">Master / Empresa</button>
   </nav>
 
   <!-- Main Content -->
-  <main id="appContent" class="hidden flex-1 p-3 sm:p-4 max-w-7xl w-full mx-auto space-y-6">
-    <!-- B.I. -->
-    <section id="tab-bi" class="tab-panel space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="surface-card rounded-2xl p-4">
-          <p class="text-xs text-[var(--text-muted)]">Faturamento do Mês</p>
-          <p id="kpiFaturamento" class="text-2xl font-bold mt-1 text-emerald-500">R$ 0,00</p>
+  <main id="appContent" class="hidden flex-1 p-2.5 sm:p-4 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6">
+    <!-- B.I. (Botões/cards compactos no mobile + ordem solicitada dos gráficos) -->
+    <section id="tab-bi" class="tab-panel space-y-3 sm:space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Faturamento do Mês</p>
+          <p id="kpiFaturamento" class="text-base sm:text-2xl font-bold mt-0.5 text-emerald-600">R$ 0,00</p>
         </div>
-        <div class="surface-card rounded-2xl p-4">
-          <p class="text-xs text-[var(--text-muted)]">Comissões a Pagar</p>
-          <p id="kpiComissoesPendentes" class="text-2xl font-bold mt-1 text-amber-500">R$ 0,00</p>
+        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Comissões a Pagar</p>
+          <p id="kpiComissoesPendentes" class="text-base sm:text-2xl font-bold mt-0.5 text-amber-600">R$ 0,00</p>
         </div>
-        <div class="surface-card rounded-2xl p-4">
-          <p class="text-xs text-[var(--text-muted)]">Contas a Pagar (Aberto)</p>
-          <p id="kpiContasPagar" class="text-2xl font-bold mt-1 text-rose-500">R$ 0,00</p>
+        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
+          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Contas a Pagar (Aberto)</p>
+          <p id="kpiContasPagar" class="text-base sm:text-2xl font-bold mt-0.5 text-rose-600">R$ 0,00</p>
         </div>
-        <button type="button" onclick="setTab('agenda')" class="surface-card hover:border-sky-500/40 rounded-2xl p-4 text-left transition min-h-0">
-          <p class="text-xs text-[var(--text-muted)]">Agendamentos hoje</p>
-          <p id="kpiAgendaHoje" class="text-2xl font-bold mt-1 text-sky-500">0 agendados • 0 livres</p>
-          <p id="kpiAgendaHojeDetalhe" class="text-[11px] text-[var(--text-muted)] mt-1">Ver grade da agenda</p>
+        <button type="button" onclick="setTab('agenda')" class="min-h-0 surface-card hover:border-sky-500/40 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 text-left transition">
+          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Agendamentos hoje</p>
+          <p id="kpiAgendaHoje" class="text-sm sm:text-xl font-bold mt-0.5 text-sky-600 leading-tight">0 agendados • 0 livres</p>
+          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Abrir agenda</p>
         </button>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="surface-card rounded-2xl p-4 lg:col-span-2">
-          <h3 class="font-bold text-sm mb-3">Receitas x Despesas</h3>
-          <div class="h-44">
-            <canvas id="chartReceitasDespesas"></canvas>
-          </div>
+      <!-- Filtro de Data do BI (inclui datas posteriores) -->
+      <div class="surface-card rounded-xl sm:rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <h3 class="font-bold text-xs sm:text-sm">Filtro de Data do Painel B.I.</h3>
+          <p class="text-[11px] text-[var(--text-muted)]">Altera a data de referência e permite navegar para datas posteriores.</p>
         </div>
-        <div class="surface-card rounded-2xl p-4">
-          <h3 class="font-bold text-sm mb-2">Comissões por Profissional</h3>
-          <div class="h-36 max-w-[220px] mx-auto">
-            <canvas id="chartComissoesProf"></canvas>
-          </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="navegarDataBI(-1)" aria-label="Dia anterior no BI" class="surface-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&lt;</button>
+          <label for="biDataRef" class="sr-only">Data de referência do BI</label>
+          <input type="date" id="biDataRef" onchange="renderCharts()" class="surface-soft rounded-xl px-2.5 py-1.5 text-xs font-semibold" />
+          <button type="button" onclick="navegarDataBI(1)" aria-label="Próximo dia no BI" class="surface-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&gt;</button>
+          <button type="button" onclick="irParaHojeBI()" class="surface-soft rounded-xl px-3 py-1.5 text-xs font-bold">Hoje</button>
         </div>
       </div>
 
-      <div class="surface-card rounded-2xl p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
-          <div>
-            <h3 class="font-bold text-sm">Agendamentos x Horários Livres por Data</h3>
-            <p class="text-xs text-[var(--text-muted)]">Navegue entre datas posteriores e veja a ocupação do dia e de cada profissional na data atual.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <button type="button" onclick="navegarDataBI(-1)" aria-label="Dia anterior no BI" class="surface-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&lt;</button>
-            <label for="biDataRef" class="sr-only">Data de análise do BI</label>
-            <input type="date" id="biDataRef" onchange="renderCharts()" class="surface-soft rounded-xl px-3 py-1.5 font-semibold" />
-            <button type="button" onclick="navegarDataBI(1)" aria-label="Próximo dia no BI" class="surface-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&gt;</button>
-            <button type="button" onclick="irParaHojeBI()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">Hoje</button>
-          </div>
+      <!-- 1º Gráfico: Horários Agendados x Livres por Profissional (Data Atual / Data Selecionada) -->
+      <div class="surface-card rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="tituloOcupacaoGeralBI" class="font-bold text-xs sm:text-sm">1. Horários Agendados x Livres por Profissional</h3>
+          <span id="badgeResumoOcupacaoBI" class="text-[11px] font-semibold text-sky-600">0 agendados • 0 livres</span>
         </div>
+        <div id="biGraficosProfissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="surface-soft rounded-2xl p-3">
-            <h4 id="tituloChartDiaOcupacao" class="font-bold text-xs mb-2">Agendados x Horários Livres no Dia</h4>
-            <div class="h-44">
-              <canvas id="chartDiaOcupacao"></canvas>
-            </div>
-          </div>
+      <!-- 2º Gráfico: Comissões por Profissional (compacto) -->
+      <div class="surface-card rounded-xl sm:rounded-2xl p-3 sm:p-4">
+        <h3 class="font-bold text-xs sm:text-sm mb-2">2. Comissões por Profissional</h3>
+        <div class="h-32 max-w-[210px] mx-auto">
+          <canvas id="chartComissoesProf"></canvas>
+        </div>
+      </div>
 
-          <div class="surface-soft rounded-2xl p-3 space-y-2">
-            <h4 class="font-bold text-xs">Horários Agendados x Livres por Profissional (Data Atual)</h4>
-            <div id="biGraficosProfissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-          </div>
+      <!-- 3º Gráfico: Receitas x Despesas -->
+      <div class="surface-card rounded-xl sm:rounded-2xl p-3 sm:p-4">
+        <h3 class="font-bold text-xs sm:text-sm mb-2">3. Receitas x Despesas</h3>
+        <div class="h-44">
+          <canvas id="chartReceitasDespesas"></canvas>
         </div>
       </div>
     </section>
@@ -367,7 +368,7 @@
         </div>
 
         <div style="-webkit-overflow-scrolling: touch;" class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
-          <div id="agendaGradeMatriz" class="min-w-[820px]"></div>
+          <div id="agendaGradeMatriz" class="min-w-[780px]"></div>
         </div>
       </div>
     </section>
@@ -412,7 +413,7 @@
             <span class="block text-[var(--text-muted)] mb-1">Total Selecionado</span>
             <div class="surface-soft rounded-xl px-3 py-2 flex items-center justify-between min-h-[42px]">
               <span>Selecionadas:</span>
-              <strong id="comTotalSelecionado" class="text-emerald-500">R$ 0,00</strong>
+              <strong id="comTotalSelecionado" class="text-emerald-600">R$ 0,00</strong>
             </div>
           </div>
         </div>
@@ -494,7 +495,7 @@
             <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-[42px]">
               <span id="cliFotoLabel" class="truncate">Selecionar imagem</span>
               <input type="file" id="cliFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'cliFotoUrl', 'cliFotoLabel')" />
-              <span class="text-amber-500 font-semibold">Upload</span>
+              <span class="text-amber-600 font-semibold">Upload</span>
             </label>
             <input type="hidden" id="cliFotoUrl" />
           </div>
@@ -561,7 +562,7 @@
             <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-[42px]">
               <span id="profFotoLabel" class="truncate">Selecionar foto</span>
               <input type="file" id="profFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'profFotoUrl', 'profFotoLabel')" />
-              <span class="text-amber-500 font-semibold">Upload</span>
+              <span class="text-amber-600 font-semibold">Upload</span>
             </label>
             <input type="hidden" id="profFotoUrl" />
           </div>
@@ -595,7 +596,7 @@
             <label class="w-full surface-soft rounded-xl px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-[42px]">
               <span id="prodFotoLabel" class="truncate">Selecionar foto</span>
               <input type="file" id="prodFotoFile" accept="image/*" class="hidden" onchange="handleFileUpload(this, 'prodFotoUrl', 'prodFotoLabel')" />
-              <span class="text-amber-500 font-semibold">Upload</span>
+              <span class="text-amber-600 font-semibold">Upload</span>
             </label>
             <input type="hidden" id="prodFotoUrl" />
           </div>
@@ -844,6 +845,25 @@
     </section>
   </main>
 
+  <!-- Modal Prazo / Vencimento para Contas a Receber de Renovação -->
+  <div id="modalPrazoRenovacao" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4">
+    <div class="surface-card rounded-2xl max-w-md w-full p-5 space-y-4 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Provisionar Contas a Receber (Renovação)</h3>
+        <button type="button" onclick="fecharModalPrazoRenovacao()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">✕</button>
+      </div>
+      <p id="prazoRenovacaoResumo" class="text-[var(--text-muted)]"></p>
+      <div>
+        <label for="prazoRenovacaoData" class="block text-[var(--text-muted)] mb-1">Data de Vencimento / Prazo para Pagamento</label>
+        <input type="date" id="prazoRenovacaoData" required class="w-full surface-soft rounded-xl px-3 py-2 font-semibold" />
+      </div>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+        <button type="button" onclick="fecharModalPrazoRenovacao()" class="w-full sm:w-auto surface-soft rounded-xl px-4 py-2">Cancelar</button>
+        <button type="button" onclick="confirmarProvisionamentoRenovacao()" class="w-full sm:w-auto btn-grad-amber rounded-xl px-4 py-2 font-bold">Gerar Contas a Receber</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Gerenciar Planos da Barbearia -->
   <div id="modalGerenciarPlanos" class="fixed inset-0 z-50 hidden bg-black/75 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
     <div class="surface-card rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-4 text-xs max-h-[90vh] overflow-y-auto my-auto">
@@ -924,7 +944,7 @@
         <button type="button" onclick="fecharModalBaixaFinanceiro()" class="surface-soft rounded-xl px-3 py-1.5 font-bold">✕</button>
       </div>
       <p id="baixaFinDescricao" class="font-semibold"></p>
-      <p>Valor: <strong id="baixaFinValor" class="text-emerald-500 text-sm">R$ 0,00</strong></p>
+      <p>Valor: <strong id="baixaFinValor" class="text-emerald-600 text-sm">R$ 0,00</strong></p>
 
       <div>
         <label for="baixaFinForma" class="block text-[var(--text-muted)] mb-1">Forma de Pagamento / Recebimento</label>
@@ -1074,7 +1094,7 @@
   <div id="modalPagamentoComissao" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
     <div class="surface-card rounded-2xl max-w-md w-full p-4 sm:p-5 space-y-4 text-xs my-auto">
       <h3 class="text-base font-bold">Pagamento / Provisão de Comissão</h3>
-      <p>Total selecionado: <strong id="modalComTotal" class="text-emerald-500 text-sm">R$ 0,00</strong></p>
+      <p>Total selecionado: <strong id="modalComTotal" class="text-emerald-600 text-sm">R$ 0,00</strong></p>
 
       <div>
         <label for="modalComModo" class="block text-[var(--text-muted)] mb-1">Ação de Pagamento</label>
@@ -1150,7 +1170,7 @@
           <button type="button" id="btnPerfilGestor" onclick="setLoginPerfil('gestor')" class="btn-grad-amber rounded-xl py-2.5 font-bold">Gestor</button>
           <button type="button" id="btnPerfilBarbeiro" onclick="setLoginPerfil('barbeiro')" class="surface-soft rounded-xl py-2.5 font-semibold">Barbeiro</button>
           <button type="button" id="btnPerfilCliente" onclick="setLoginPerfil('cliente')" class="surface-soft rounded-xl py-2.5 font-semibold">Cliente</button>
-          <button type="button" id="btnPerfilMaster" onclick="setLoginPerfil('master')" class="surface-soft rounded-xl py-2.5 font-semibold text-amber-500">Master</button>
+          <button type="button" id="btnPerfilMaster" onclick="setLoginPerfil('master')" class="surface-soft rounded-xl py-2.5 font-semibold text-amber-600">Master</button>
         </div>
       </div>
 
@@ -1206,6 +1226,7 @@
       ultimoRecibo: null,
       editContext: null,
       baixaFinId: null,
+      renovacaoPendente: null,
       atendimentoFinalizandoId: null,
       senhaProfManual: false,
       senhaEditProfManual: false,
@@ -1305,8 +1326,8 @@
           ? `● Firebase (${proj})`
           : `○ Sem conexão (${proj})`;
         badge.className = state.firebaseConectado
-          ? "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold"
-          : "text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 font-semibold";
+          ? "text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-semibold"
+          : "text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 font-semibold";
       }
       if (banner) {
         banner.classList.toggle("hidden", state.firebaseConectado);
@@ -1357,6 +1378,101 @@
       state.senhaEditProfManual = true;
     };
 
+    // Renovar ciclos mensais do plano direto no card do cliente
+    window.renovarCicloPlanoCliente = async function (clienteId) {
+      if (!state.empresaId || !state.autenticado) return;
+      const cli = state.clientes.find((c) => c.id === clienteId);
+      if (!cli) return;
+      const plano = cli.planoId ? state.planos.find((pl) => pl.id === cli.planoId) : null;
+      if (!plano) {
+        return showToast("Vincule um plano mensal ao cliente antes de renovar.", "warning");
+      }
+
+      const ciclosAdicionar = Math.max(1, Number(plano.ciclos || 1));
+      const valorPlano = Number(plano.valor || 0);
+      const novoSaldo = Number(cli.planoCiclosRestantes || 0) + ciclosAdicionar;
+
+      const { db, doc, updateDoc, collection, addDoc } = window.MAAF_ENV;
+      await updateDoc(doc(db, "clientes", cli.id), {
+        planoNome: plano.nome,
+        planoCiclosRestantes: novoSaldo
+      });
+
+      const receberNoCaixa = confirm(
+        `Plano "${plano.nome}" renovado (+${ciclosAdicionar} ciclos, total ${novoSaldo}).\n\nDeseja fazer o recebimento no CAIXA agora?`
+      );
+
+      const contaReceita = state.planoContas.find((c) => c.grupo === "1. RECEITAS");
+      const hoje = new Date().toISOString().slice(0, 10);
+
+      if (receberNoCaixa) {
+        await addDoc(collection(db, "lancamentos"), {
+          empresaId: state.empresaId,
+          tipo: "entrada",
+          origem: "caixa_renovacao_plano",
+          descricao: `Renovação Plano: ${plano.nome} (${ciclosAdicionar} ciclos) — ${cli.nome}`,
+          valor: valorPlano,
+          data: hoje,
+          formaPagamento: "Pix",
+          status: "pago",
+          contaId: contaReceita?.id || ""
+        });
+        await registrarAuditoria(
+          "Renovação de plano recebida no Caixa",
+          `${cli.nome} • ${plano.nome} (+${ciclosAdicionar} ciclos) • ${fmtBRL(valorPlano)}`
+        );
+        showToast("Ciclos renovados e recebimento lançado no Caixa!");
+        setTab("caixa");
+      } else {
+        const dtPrazo = new Date();
+        dtPrazo.setDate(dtPrazo.getDate() + 30);
+        state.renovacaoPendente = {
+          cliente: cli,
+          plano,
+          ciclosAdicionar,
+          novoSaldo,
+          valorPlano,
+          contaId: contaReceita?.id || ""
+        };
+        document.getElementById("prazoRenovacaoResumo").textContent =
+          `Cliente: ${cli.nome} • Plano: ${plano.nome} (+${ciclosAdicionar} ciclos) • Valor: ${fmtBRL(valorPlano)}`;
+        document.getElementById("prazoRenovacaoData").value = dtPrazo.toISOString().slice(0, 10);
+        document.getElementById("modalPrazoRenovacao").classList.remove("hidden");
+      }
+    };
+
+    window.fecharModalPrazoRenovacao = function () {
+      state.renovacaoPendente = null;
+      document.getElementById("modalPrazoRenovacao").classList.add("hidden");
+    };
+
+    window.confirmarProvisionamentoRenovacao = async function () {
+      if (!state.renovacaoPendente || !state.empresaId) return;
+      const venc = document.getElementById("prazoRenovacaoData").value || new Date().toISOString().slice(0, 10);
+      const { cliente, plano, ciclosAdicionar, novoSaldo, valorPlano, contaId } = state.renovacaoPendente;
+
+      const { db, collection, addDoc } = window.MAAF_ENV;
+      await addDoc(collection(db, "lancamentos"), {
+        empresaId: state.empresaId,
+        tipo: "entrada",
+        origem: "contas_a_receber_plano",
+        descricao: `Contas a Receber — Renovação Plano: ${plano.nome} (${ciclosAdicionar} ciclos) — ${cliente.nome}`,
+        valor: valorPlano,
+        data: venc,
+        status: "a_receber",
+        contaId
+      });
+
+      await registrarAuditoria(
+        "Renovação de plano provisionada em Contas a Receber",
+        `${cliente.nome} • ${plano.nome} (+${ciclosAdicionar} ciclos, saldo ${novoSaldo}) • Venc.: ${venc}`
+      );
+      fecharModalPrazoRenovacao();
+      showToast("Ciclos renovados e Contas a Receber provisionado no Financeiro!");
+      setTab("financeiro");
+    };
+
+    // Gerenciar Planos da Barbearia
     window.abrirModalGerenciarPlanos = function () {
       if (!state.autenticado) return exibirTelaLoginObrigatoria();
       renderPlanosModal();
@@ -1398,9 +1514,9 @@
           <div class="surface-soft rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 ${isAtivo ? "" : "opacity-60"}">
             <div>
               <p class="font-bold">${pl.nome} ${!isAtivo ? '<span class="text-rose-500">(Inativo)</span>' : ""}</p>
-              <p class="text-[var(--text-muted)]">${pl.ciclos} cortes/mês (ciclos) • <strong class="text-emerald-500">${fmtBRL(pl.valor)}</strong></p>
+              <p class="text-[var(--text-muted)]">${pl.ciclos} cortes/mês (ciclos) • <strong class="text-emerald-600">${fmtBRL(pl.valor)}</strong></p>
             </div>
-            <div class="flex gap-1.5">
+            <div class="flex gap-1.5 flex-wrap">
               <button type="button" onclick="abrirModalEditar('plano', '${pl.id}')" class="min-h-[34px] btn-grad-emerald rounded-lg px-2.5 py-1 font-semibold">Editar</button>
               <button type="button" onclick="alternarAtivoCadastro('plano', '${pl.id}', ${isAtivo})" class="min-h-[34px] btn-grad-amber rounded-lg px-2.5 py-1 font-semibold">${isAtivo ? "Inativar" : "Ativar"}</button>
               <button type="button" onclick="excluirCadastro('plano', '${pl.id}')" class="min-h-[34px] btn-grad-rose rounded-lg px-2.5 py-1 font-semibold">Excluir</button>
@@ -1882,22 +1998,22 @@
       });
 
       const horas = Array.from(todasHorasSet).sort();
-      const colsStyle = `grid-template-columns: 76px repeat(${profs.length}, minmax(215px, 1fr));`;
+      const colsStyle = `grid-template-columns: 72px repeat(${profs.length}, minmax(205px, 1fr));`;
 
       const headerHtml = `
         <div class="grid border-b border-[var(--border-color)] surface-soft" style="${colsStyle}">
-          <div class="p-3 text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center border-r border-[var(--border-color)]">
+          <div class="p-2.5 text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center border-r border-[var(--border-color)]">
             Horário
           </div>
           ${profs.map((p) => {
             const qtdProf = agsDia.filter((a) => a.profissionalId === p.id).length;
             return `
-              <div class="p-3 flex items-center gap-3 border-r last:border-r-0 border-[var(--border-color)]">
-                <img src="${p.fotoUrl || "./logo.png"}" alt="Foto de ${p.nome}" onclick="toggleZoom(this)" class="zoomable-photo w-11 h-11 rounded-full object-cover shrink-0 border border-[var(--border-color)]" />
+              <div class="p-2.5 flex items-center gap-2.5 border-r last:border-r-0 border-[var(--border-color)]">
+                <img src="${p.fotoUrl || "./logo.png"}" alt="Foto de ${p.nome}" onclick="toggleZoom(this)" class="zoomable-photo w-10 h-10 rounded-full object-cover shrink-0 border border-[var(--border-color)]" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                    <p class="font-bold text-sm truncate">${p.nome}</p>
+                    <p class="font-bold text-xs sm:text-sm truncate">${p.nome}</p>
                   </div>
                   <p class="text-[11px] text-[var(--text-muted)]">${qtdProf} ${qtdProf === 1 ? "agendamento" : "agendamentos"}</p>
                 </div>
@@ -1909,8 +2025,8 @@
 
       const linhasHtml = horas.map((horaFaixa) => {
         return `
-          <div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[88px]" style="${colsStyle}">
-            <div class="p-2.5 text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">
+          <div class="grid border-b last:border-b-0 border-[var(--border-color)] min-h-[84px]" style="${colsStyle}">
+            <div class="p-2 text-xs font-bold text-[var(--text-muted)] border-r border-[var(--border-color)] flex items-start justify-center">
               ${horaFaixa}
             </div>
             ${profs.map((p) => {
@@ -2014,7 +2130,7 @@
         descricao,
         valor,
         data,
-        status: "a_pagar",
+        status: tipo === "entrada" ? "a_receber" : "a_pagar",
         contaId: contaPadrao?.id || ""
       });
 
@@ -2067,9 +2183,10 @@
       if (!lanc) return;
       if (!confirm("Deseja excluir a baixa deste lançamento e retorná-lo para em aberto?")) return;
 
+      const statusAberto = lanc.tipo === "entrada" ? "a_receber" : "a_pagar";
       const { db, doc, updateDoc } = window.MAAF_ENV;
       await updateDoc(doc(db, "lancamentos", lanc.id), {
-        status: "a_pagar",
+        status: statusAberto,
         formaPagamento: "",
         dataBaixa: ""
       });
@@ -2115,68 +2232,30 @@
         biDataEl.value = new Date().toISOString().slice(0, 10);
       }
       const dataRef = biDataEl?.value || new Date().toISOString().slice(0, 10);
+      const mesRef = dataRef.slice(0, 7);
 
       const ctx1 = document.getElementById("chartReceitasDespesas");
       const ctx2 = document.getElementById("chartComissoesProf");
-      const ctx3 = document.getElementById("chartDiaOcupacao");
-      if (!ctx1 || !ctx2 || !ctx3) return;
-
-      const lancEmpresa = state.lancamentos.filter((l) => l.empresaId === state.empresaId);
-      const rec = lancEmpresa.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
-      const desp = lancEmpresa.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
-
-      if (state.charts.rd) state.charts.rd.destroy();
-      state.charts.rd = new Chart(ctx1, {
-        type: "bar",
-        data: {
-          labels: ["Receitas", "Despesas"],
-          datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#10b981", "#f43f5e"] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
-
-      const profMap = {};
-      state.comissoes.filter((c) => c.empresaId === state.empresaId).forEach((c) => {
-        profMap[c.profissionalNome] = (profMap[c.profissionalNome] || 0) + Number(c.valorComissao || 0);
-      });
-      if (state.charts.cp) state.charts.cp.destroy();
-      state.charts.cp = new Chart(ctx2, {
-        type: "doughnut",
-        data: {
-          labels: Object.keys(profMap).length ? Object.keys(profMap) : ["Sem dados"],
-          datasets: [{ data: Object.keys(profMap).length ? Object.values(profMap) : [1], backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#a855f7"] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } } }
-      });
+      if (!ctx1 || !ctx2) return;
 
       const profsAtivos = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
-      let totalAgDia = 0;
-      let totalLivresDia = 0;
+      let totalAgRef = 0;
+      let totalLivresRef = 0;
       const statsPorProf = profsAtivos.map((p) => {
         const st = calcularOcupacaoProfissionalData(p, dataRef);
-        totalAgDia += st.ocupados;
-        totalLivresDia += st.livres;
+        totalAgRef += st.ocupados;
+        totalLivresRef += st.livres;
         return { prof: p, ...st };
       });
 
-      const tituloDia = document.getElementById("tituloChartDiaOcupacao");
-      if (tituloDia) {
-        tituloDia.textContent = `Agendados (${totalAgDia}) x Horários Livres (${totalLivresDia}) — ${formatarDataCabecalhoAgenda(dataRef)}`;
+      const tituloOcup = document.getElementById("tituloOcupacaoGeralBI");
+      if (tituloOcup) {
+        tituloOcup.textContent = `1. Horários Agendados x Livres por Profissional (${formatarDataCabecalhoAgenda(dataRef)})`;
       }
-
-      if (state.charts.dia) state.charts.dia.destroy();
-      state.charts.dia = new Chart(ctx3, {
-        type: "bar",
-        data: {
-          labels: ["Horários Agendados", "Horários Livres"],
-          datasets: [{
-            label: "Horários",
-            data: [totalAgDia, totalLivresDia],
-            backgroundColor: ["#0284c7", "#10b981"]
-          }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-      });
+      const badgeOcup = document.getElementById("badgeResumoOcupacaoBI");
+      if (badgeOcup) {
+        badgeOcup.textContent = `${totalAgRef} agendados • ${totalLivresRef} livres`;
+      }
 
       const gridProfs = document.getElementById("biGraficosProfissionaisGrid");
       if (gridProfs) {
@@ -2187,15 +2266,15 @@
 
         gridProfs.innerHTML = statsPorProf.length ? statsPorProf.map(({ prof, ocupados, livres }) => `
           <div class="surface-card rounded-xl p-2.5 space-y-1">
-            <div class="flex items-center justify-between text-[11px]">
+            <div class="flex items-center justify-between text-[11px] gap-1">
               <span class="font-bold truncate">${prof.nome}</span>
-              <span class="text-[var(--text-muted)]">${ocupados} ag. • ${livres} livres</span>
+              <span class="text-[var(--text-muted)] shrink-0">${ocupados} ag. • ${livres} livres</span>
             </div>
             <div class="h-24">
               <canvas id="chartProfBI_${prof.id}"></canvas>
             </div>
           </div>
-        `).join("") : `<p class="text-xs text-[var(--text-muted)] col-span-2">Nenhum profissional ativo nesta unidade.</p>`;
+        `).join("") : `<p class="text-xs text-[var(--text-muted)] col-span-full">Nenhum profissional ativo nesta unidade.</p>`;
 
         statsPorProf.forEach(({ prof, ocupados, livres }) => {
           const canvasProf = document.getElementById(`chartProfBI_${prof.id}`);
@@ -2204,7 +2283,7 @@
             type: "doughnut",
             data: {
               labels: ["Agendados", "Livres"],
-              datasets: [{ data: [ocupados, livres], backgroundColor: ["#f59e0b", "#10b981"] }]
+              datasets: [{ data: [ocupados, livres], backgroundColor: ["#0284c7", "#10b981"] }]
             },
             options: {
               responsive: true,
@@ -2214,6 +2293,38 @@
           });
         });
       }
+
+      const profMap = {};
+      state.comissoes
+        .filter((c) => c.empresaId === state.empresaId && (!mesRef || String(c.data || "").startsWith(mesRef) || c.data === dataRef))
+        .forEach((c) => {
+          profMap[c.profissionalNome] = (profMap[c.profissionalNome] || 0) + Number(c.valorComissao || 0);
+        });
+      if (state.charts.cp) state.charts.cp.destroy();
+      state.charts.cp = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(profMap).length ? Object.keys(profMap) : ["Sem dados"],
+          datasets: [{ data: Object.keys(profMap).length ? Object.values(profMap) : [1], backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#a855f7"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { boxWidth: 9, font: { size: 10 } } } } }
+      });
+
+      const lancPeriodo = state.lancamentos.filter(
+        (l) => l.empresaId === state.empresaId && (!mesRef || String(l.data || "").startsWith(mesRef) || l.data === dataRef)
+      );
+      const rec = lancPeriodo.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const desp = lancPeriodo.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
+
+      if (state.charts.rd) state.charts.rd.destroy();
+      state.charts.rd = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: ["Receitas", "Despesas"],
+          datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#10b981", "#f43f5e"] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
 
       const hoje = new Date().toISOString().slice(0, 10);
       let agHoje = 0;
@@ -2432,17 +2543,18 @@
       showToast("Registro excluído com sucesso!", "warning");
     };
 
-    function botoesAcaoCard(tipo, id, ativo) {
+    function botoesAcaoCard(tipo, id, ativo, extraHtml = "") {
       const isAtivo = ativo !== false;
       return `
+        ${extraHtml}
         <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-[var(--border-color)]">
-          <button type="button" onclick="abrirModalEditar('${tipo}', '${id}')" class="btn-grad-emerald rounded-lg py-1.5 px-2 font-semibold">
+          <button type="button" onclick="abrirModalEditar('${tipo}', '${id}')" class="min-h-[34px] btn-grad-emerald rounded-lg py-1.5 px-2 text-[11px] font-semibold">
             Editar
           </button>
-          <button type="button" onclick="alternarAtivoCadastro('${tipo}', '${id}', ${isAtivo})" class="btn-grad-amber rounded-lg py-1.5 px-2 font-semibold">
+          <button type="button" onclick="alternarAtivoCadastro('${tipo}', '${id}', ${isAtivo})" class="min-h-[34px] btn-grad-amber rounded-lg py-1.5 px-2 text-[11px] font-semibold">
             ${isAtivo ? "Inativar" : "Ativar"}
           </button>
-          <button type="button" onclick="excluirCadastro('${tipo}', '${id}')" class="btn-grad-rose rounded-lg py-1.5 px-2 font-semibold">
+          <button type="button" onclick="excluirCadastro('${tipo}', '${id}')" class="min-h-[34px] btn-grad-rose rounded-lg py-1.5 px-2 text-[11px] font-semibold">
             Excluir
           </button>
         </div>
@@ -2708,7 +2820,9 @@
 
       const abaAtual = document.querySelector(".tab-panel:not(.hidden)")?.id?.replace("tab-", "");
       if (!abaAtual || !permitidas.includes(abaAtual)) {
-        setTab(permitidas[0] || "agenda");
+        setTab(permitidas[0] || "bi");
+      } else {
+        setTab(abaAtual);
       }
     }
 
@@ -2723,11 +2837,12 @@
       document.querySelectorAll(".nav-btn").forEach((b) => {
         const active = b.dataset.tab === tabName;
         const hiddenCls = b.classList.contains("hidden") ? " hidden" : "";
-        b.className = "nav-btn px-3.5 py-2 rounded-xl whitespace-nowrap " + (active ? "btn-grad-amber font-bold" : "surface-soft") + hiddenCls;
+        b.className = "nav-btn px-3 py-2 rounded-xl whitespace-nowrap " + (active ? "btn-grad-amber font-bold" : "surface-soft") + hiddenCls;
       });
       if (tabName === "bi") renderCharts();
       if (tabName === "agenda") renderAgenda();
       if (tabName === "auditoria") renderAuditoria();
+      if (tabName === "vendas") toggleVendaCampos();
     };
 
     function popularSelectLoginEmpresas() {
@@ -2839,7 +2954,7 @@
         if (!el) return;
         el.className = k === perfil
           ? "btn-grad-amber rounded-xl py-2.5 font-bold"
-          : "surface-soft rounded-xl py-2.5 font-semibold" + (k === "master" ? " text-amber-500" : "");
+          : "surface-soft rounded-xl py-2.5 font-semibold" + (k === "master" ? " text-amber-600" : "");
       });
 
       if (perfil === "barbeiro") {
@@ -3131,7 +3246,7 @@
         const contas = state.planoContas.filter((c) => c.empresaId === state.empresaId && c.grupo === g);
         return `
           <div class="surface-soft rounded-2xl p-3 space-y-2">
-            <h4 class="font-bold text-amber-500">${g}</h4>
+            <h4 class="font-bold text-amber-600">${g}</h4>
             ${contas.map((c) => `
               <div class="flex items-center justify-between py-1.5 border-b border-[var(--border-color)]">
                 <span class="${c.ativa === false ? "line-through opacity-50" : ""}">${c.nome} ${c.ativa === false ? "(Inativa)" : ""}</span>
@@ -3316,7 +3431,7 @@
         porDiaProf[key] = (porDiaProf[key] || 0) + Number(c.valorComissao || 0);
       });
       document.getElementById("comResumoDiario").innerHTML = Object.entries(porDiaProf).map(([k, v]) => `
-        <span class="surface-soft px-3 py-1.5 rounded-xl font-medium">${k}: <strong class="text-amber-500">${fmtBRL(v)}</strong></span>
+        <span class="surface-soft px-3 py-1.5 rounded-xl font-medium">${k}: <strong class="text-amber-600">${fmtBRL(v)}</strong></span>
       `).join("");
 
       tbody.innerHTML = lista.map((c) => `
@@ -3329,7 +3444,7 @@
           <td class="py-2 px-2">${c.descricao}</td>
           <td class="py-2 px-2">${fmtBRL(c.valorBase)}</td>
           <td class="py-2 px-2">${c.percentual}%</td>
-          <td class="py-2 px-2 font-bold text-emerald-500">${fmtBRL(c.valorComissao)}</td>
+          <td class="py-2 px-2 font-bold text-emerald-600">${fmtBRL(c.valorComissao)}</td>
           <td class="py-2 px-2">${c.status === "paga" ? "Paga" : "A Pagar"}</td>
         </tr>
       `).join("");
@@ -3641,6 +3756,10 @@
           const profObj = c.profissionalId ? state.profissionais.find((p) => p.id === c.profissionalId) : null;
           const nomePlano = planoObj?.nome || c.planoNome || "";
           const nomeProf = profObj?.nome || c.profissionalNome || "";
+          const btnRenovarHtml = planoObj
+            ? `<button type="button" onclick="renovarCicloPlanoCliente('${c.id}')" class="w-full min-h-[34px] btn-grad-sky rounded-lg py-1.5 px-2 text-[11px] font-bold">Renovar Plano (+${planoObj.ciclos} ciclos)</button>`
+            : "";
+
           return `
             <div class="surface-soft rounded-2xl p-3 space-y-2 ${isAtivo ? "" : "opacity-60"}">
               <div class="flex items-start gap-3">
@@ -3652,7 +3771,7 @@
                   ${nomeProf ? `<p class="text-sky-600 break-words whitespace-normal">Profissional: ${nomeProf}</p>` : ""}
                 </div>
               </div>
-              ${botoesAcaoCard("cliente", c.id, isAtivo)}
+              ${botoesAcaoCard("cliente", c.id, isAtivo, btnRenovarHtml)}
             </div>
           `;
         }).join("");
@@ -3688,7 +3807,7 @@
                 <div>
                   <p class="font-bold">${p.nome} ${!isAtivo ? '<span class="text-rose-500">(Inativo)</span>' : ""}</p>
                   <p class="text-[var(--text-muted)]">Cel/WA: ${p.telefone || ""} • Senha: ${p.senha || extrairQuatroUltimosDigitos(p.telefone || "")}</p>
-                  <p class="text-amber-500">Comissão: ${p.comissaoServico}% serv. | ${p.comissaoProduto}% prod.</p>
+                  <p class="text-amber-600">Comissão: ${p.comissaoServico}% serv. | ${p.comissaoProduto}% prod.</p>
                 </div>
               </div>
               ${botoesAcaoCard("profissional", p.id, isAtivo)}
@@ -3716,7 +3835,7 @@
               <img src="${p.fotoUrl || "./logo.png"}" alt="Foto de ${p.nome}" onclick="toggleZoom(this)" class="zoomable-photo w-full h-28 rounded-xl object-cover" />
               <p class="font-bold">${p.nome} ${!isAtivo ? '<span class="text-rose-500">(Inativo)</span>' : ""}</p>
               <div class="flex justify-between text-[var(--text-muted)]">
-                <span>Venda: <strong class="text-emerald-500">${fmtBRL(p.precoVenda)}</strong></span>
+                <span>Venda: <strong class="text-emerald-600">${fmtBRL(p.precoVenda)}</strong></span>
                 <span>Estoque: <strong>${p.estoque}</strong></span>
               </div>
               ${botoesAcaoCard("produto", p.id, isAtivo)}
@@ -3735,7 +3854,7 @@
               <p class="font-bold">${l.descricao}</p>
               <p class="text-[var(--text-muted)]">${l.data} ${l.formaPagamento ? "• " + l.formaPagamento : ""}</p>
             </div>
-            <span class="font-bold shrink-0 ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
+            <span class="font-bold shrink-0 ${l.tipo === "entrada" ? "text-emerald-600" : "text-rose-600"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
           </div>
         `).join("") || `<p class="text-[var(--text-muted)]">Sem lançamentos no caixa.</p>`;
       }
@@ -3751,7 +3870,7 @@
                 <p class="text-[var(--text-muted)]">Data/Venc.: ${l.data} • Status: <strong>${isPago ? "Baixado / Pago" : "Em Aberto"}</strong> ${l.formaPagamento ? "• " + l.formaPagamento : ""}</p>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-500" : "text-rose-500"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
+                <span class="font-bold ${l.tipo === "entrada" ? "text-emerald-600" : "text-rose-600"}">${l.tipo === "entrada" ? "+" : "-"} ${fmtBRL(l.valor)}</span>
                 ${!isPago
                   ? `<button type="button" onclick="abrirModalBaixaFinanceiro('${l.id}')" class="min-h-[36px] btn-grad-emerald rounded-xl px-3 py-1.5 font-bold">Dar Baixa</button>`
                   : `<button type="button" onclick="excluirBaixaFinanceiro('${l.id}')" class="min-h-[36px] btn-grad-rose rounded-xl px-3 py-1.5 font-bold">Excluir Baixa</button>`
