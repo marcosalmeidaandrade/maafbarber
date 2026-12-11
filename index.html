@@ -77,40 +77,53 @@
       border: 1px solid var(--border-color);
     }
     .btn-grad-amber {
-      background: linear-gradient(145deg, #fbbf24 0%, #d97706 55%, #b45309 100%);
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
       color: #ffffff;
-      box-shadow: 0 4px 0 #92400e, 0 8px 16px rgba(217, 119, 6, 0.28);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: opacity 0.15s ease, filter 0.15s ease;
     }
-    .btn-grad-amber:active { transform: translateY(2px); box-shadow: 0 2px 0 #92400e; }
+    .btn-grad-amber:hover { filter: brightness(1.06); }
+    [data-theme="dark"] .btn-grad-amber {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 55%, #92400e 100%);
+    }
     .btn-grad-emerald {
-      background: linear-gradient(145deg, #34d399 0%, #10b981 55%, #047857 100%);
+      background: linear-gradient(135deg, #34d399 0%, #10b981 55%, #059669 100%);
       color: #ffffff;
-      box-shadow: 0 4px 0 #065f46, 0 8px 16px rgba(16, 185, 129, 0.25);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: opacity 0.15s ease, filter 0.15s ease;
     }
-    .btn-grad-emerald:active { transform: translateY(2px); box-shadow: 0 2px 0 #065f46; }
+    .btn-grad-emerald:hover { filter: brightness(1.06); }
+    [data-theme="dark"] .btn-grad-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
+    }
     .btn-grad-sky {
-      background: linear-gradient(145deg, #38bdf8 0%, #0284c7 55%, #1d4ed8 100%);
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 55%, #2563eb 100%);
       color: #ffffff;
-      box-shadow: 0 4px 0 #1e40af, 0 8px 16px rgba(37, 99, 235, 0.25);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: opacity 0.15s ease, filter 0.15s ease;
     }
-    .btn-grad-sky:active { transform: translateY(2px); box-shadow: 0 2px 0 #1e40af; }
+    .btn-grad-sky:hover { filter: brightness(1.06); }
+    [data-theme="dark"] .btn-grad-sky {
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #1d4ed8 100%);
+    }
     .btn-grad-rose {
-      background: linear-gradient(145deg, #fb7185 0%, #e11d48 55%, #9f1239 100%);
+      background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #be123c 100%);
       color: #ffffff;
-      box-shadow: 0 4px 0 #881337, 0 8px 16px rgba(225, 29, 72, 0.25);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: opacity 0.15s ease, filter 0.15s ease;
     }
-    .btn-grad-rose:active { transform: translateY(2px); box-shadow: 0 2px 0 #881337; }
+    .btn-grad-rose:hover { filter: brightness(1.06); }
+    [data-theme="dark"] .btn-grad-rose {
+      background: linear-gradient(135deg, #e11d48 0%, #be123c 55%, #9f1239 100%);
+    }
     .btn-3d-soft {
-      background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-soft) 100%);
+      background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%);
+      color: var(--text-main);
       border: 1px solid var(--border-color);
-      box-shadow: 0 3px 0 rgba(15, 23, 42, 0.12);
-      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      transition: opacity 0.15s ease, filter 0.15s ease;
     }
-    .btn-3d-soft:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(15, 23, 42, 0.12); }
+    .btn-3d-soft:hover { filter: brightness(0.97); }
+    [data-theme="dark"] .btn-3d-soft {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
     .zoomable-photo {
       cursor: zoom-in;
       transition: transform 0.25s ease, box-shadow 0.25s ease;
@@ -423,8 +436,11 @@
           </div>
         </div>
 
+        <!-- Filtro rápido de profissional no smartphone -->
+        <div id="agendaMobileProfBar" class="flex sm:hidden items-center gap-1.5 overflow-x-auto pb-1"></div>
+
         <div style="-webkit-overflow-scrolling: touch;" class="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
-          <div id="agendaGradeMatriz" class="min-w-[780px]"></div>
+          <div id="agendaGradeMatriz" class="w-full sm:min-w-[780px]"></div>
         </div>
       </div>
     </section>
@@ -1198,7 +1214,7 @@
     const state = {
       autenticado: false, firebaseConectado: false, empresaId: "", role: null,
       usuarioAtivo: null, clienteAtivo: null, ultimoRecibo: null, editContext: null,
-      baixaFinId: null, renovacaoPendente: null, atendimentoFinalizandoId: null, dragAgendamentoId: null, movendoAgendamentoId: null,
+      baixaFinId: null, renovacaoPendente: null, atendimentoFinalizandoId: null, dragAgendamentoId: null, movendoAgendamentoId: null, agendaMobileProfId: null,
       senhaProfManual: false, senhaEditProfManual: false,
       empresas: [], barbeirosLogin: [], empresaAtual: null,
       planos: [], clientes: [], fornecedores: [], profissionais: [], produtos: [],
@@ -1714,15 +1730,33 @@
       const dataSel = inp.value;
       document.getElementById("agendaDataFormatada").textContent = formatarDataCabecalhoAgenda(dataSel);
       const mat = document.getElementById("agendaGradeMatriz");
-      const profs = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
-      if (!profs.length) { mat.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-muted)]">Cadastre profissionais primeiro.</div>`; return; }
+      const todosProfs = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
+      if (!todosProfs.length) { mat.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-muted)]">Cadastre profissionais primeiro.</div>`; return; }
+
+      const isMobile = window.innerWidth < 640;
+      if (isMobile) {
+        if (!state.agendaMobileProfId || !todosProfs.some((p) => p.id === state.agendaMobileProfId)) {
+          state.agendaMobileProfId = todosProfs[0].id;
+        }
+      }
+      const mobileBar = document.getElementById("agendaMobileProfBar");
+      if (mobileBar) {
+        mobileBar.innerHTML = todosProfs.map((p) => {
+          const ativo = p.id === state.agendaMobileProfId;
+          return `<button type="button" onclick="state.agendaMobileProfId='${p.id}';renderAgenda()" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${ativo ? "btn-grad-amber" : "btn-3d-soft"}">${p.nome}</button>`;
+        }).join("");
+      }
+
+      const profs = isMobile ? todosProfs.filter((p) => p.id === state.agendaMobileProfId) : todosProfs;
 
       const agsDia = state.agendamentos.filter((a) => a.empresaId === state.empresaId && a.data === dataSel && (state.role !== "cliente" || !state.clienteAtivo || a.clienteId === state.clienteAtivo.id));
       const slotsPorProf = {}, hSet = new Set(["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]);
       profs.forEach((p) => { const s = gerarSlotsGradeProfissional(p.grade); slotsPorProf[p.id] = s; s.forEach((x) => hSet.add(x.hora)); });
       agsDia.forEach((a) => { if (a.hora) hSet.add(String(a.hora).slice(0, 5)); });
       const horas = Array.from(hSet).sort();
-      const colsStyle = `grid-template-columns: 70px repeat(${profs.length}, minmax(200px, 1fr));`;
+      const colsStyle = isMobile
+        ? `grid-template-columns: 58px minmax(0, 1fr);`
+        : `grid-template-columns: 70px repeat(${profs.length}, minmax(200px, 1fr));`;
 
       const header = `<div class="grid border-b border-[var(--border-color)] surface-soft" style="${colsStyle}">
         <div class="p-2.5 text-xs font-semibold text-[var(--text-muted)] flex items-center justify-center border-r border-[var(--border-color)]">Hora</div>
@@ -2286,6 +2320,7 @@
       });
     }
 
+    window.addEventListener("resize", () => { if (state.autenticado) renderAgenda(); });
     window.addEventListener("DOMContentLoaded", () => {
       document.documentElement.setAttribute("data-theme", "light");
       atualizarIconeAbaNavegador("./logo.png");
