@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MAAF BARBER — MAAF SISTEMAS</title>
   <link id="faviconLink" rel="icon" type="image/png" href="./logo.png" />
   <link id="appleTouchIconLink" rel="apple-touch-icon" href="./logo.png" />
@@ -154,6 +154,32 @@
       color: #ffffff;
       box-shadow: 0 3px 10px rgba(217, 119, 6, 0.35);
     }
+
+    @media (max-width: 767px) {
+      #mainNavDesktop { display: none !important; }
+      body { width: 100vw; overflow-x: hidden; }
+      main, header, section { max-width: 100vw; }
+    }
+    .hero-banner-maaf {
+      background: linear-gradient(125deg, #172554 0%, #1e3a8a 48%, #312e81 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 28px rgba(30, 58, 138, 0.28);
+    }
+    .kpi-card-maaf {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card-maaf::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--kpi-accent, #2563eb);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -210,32 +236,74 @@
 
   <!-- Conteúdo Principal -->
   <main id="appContent" class="hidden flex-1 p-2.5 sm:p-4 pb-24 sm:pb-6 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6">
-    <!-- B.I. -->
+    <!-- B.I. (Visão Geral — Padrão MAAF LAVA JATO) -->
     <section id="tab-bi" class="tab-panel space-y-3 sm:space-y-4">
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
-        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
-          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Faturamento do Mês</p>
-          <p id="kpiFaturamento" class="text-base sm:text-2xl font-bold mt-0.5 text-emerald-600">R$ 0,00</p>
+      <!-- Hero Banner Azul Degradê -->
+      <div class="hero-banner-maaf rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="min-w-0">
+          <p id="biBannerEmpresa" class="text-[11px] sm:text-xs font-semibold text-blue-200 tracking-wide">MAAF BARBER</p>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">Visão geral</h2>
+          <p id="biBannerPeriodoTexto" class="text-[11px] sm:text-xs text-blue-200/90 mt-1">Hoje</p>
         </div>
-        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
-          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Comissões a Pagar</p>
-          <p id="kpiComissoesPendentes" class="text-base sm:text-2xl font-bold mt-0.5 text-amber-600">R$ 0,00</p>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 bg-white/10 backdrop-blur-sm rounded-xl px-2.5 py-1.5 border border-white/15">
+            <label for="biPeriodoSelect" class="text-[11px] text-blue-100 font-semibold">Período</label>
+            <select id="biPeriodoSelect" onchange="renderCharts()" class="bg-transparent text-white text-xs font-bold focus:outline-none cursor-pointer">
+              <option value="1" class="text-slate-900">Hoje</option>
+              <option value="7" selected class="text-slate-900">7 dias</option>
+              <option value="30" class="text-slate-900">30 dias</option>
+            </select>
+          </div>
+          <button type="button" onclick="abrirModalNovoAgendamento('', '09:00', false)" class="bg-white text-blue-950 hover:bg-blue-50 rounded-xl px-3.5 py-2 text-xs font-extrabold shadow-md transition">
+            + Agendar
+          </button>
         </div>
-        <div class="surface-card rounded-xl sm:rounded-2xl p-2.5 sm:p-4">
-          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Contas a Pagar (Aberto)</p>
-          <p id="kpiContasPagar" class="text-base sm:text-2xl font-bold mt-0.5 text-rose-600">R$ 0,00</p>
-        </div>
-        <button type="button" onclick="setTab('agenda')" class="surface-card hover:border-sky-500/40 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 text-left transition">
-          <p class="text-[11px] sm:text-xs text-[var(--text-muted)]">Agendamentos hoje</p>
-          <p id="kpiAgendaHoje" class="text-sm sm:text-xl font-bold mt-0.5 text-sky-600 leading-tight">0 agendados • 0 livres</p>
-          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Abrir agenda</p>
-        </button>
       </div>
 
-      <div class="surface-card rounded-xl sm:rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <!-- Cards KPI (estilo MAAF Lava Jato, compactos no smartphone) -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
+        <div class="kpi-card-maaf p-3 sm:p-4" style="--kpi-accent: #2563eb;">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-600 flex items-center justify-center text-sm mb-2">💳</div>
+          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Saldo de caixa</p>
+          <p id="kpiFaturamento" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
+          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">No período</p>
+        </div>
+
+        <button type="button" onclick="setTab('agenda')" class="kpi-card-maaf p-3 sm:p-4 text-left transition hover:opacity-95" style="--kpi-accent: #0ea5e9;">
+          <div class="w-8 h-8 rounded-lg bg-sky-500/15 text-sky-600 flex items-center justify-center text-sm mb-2">📅</div>
+          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Agendamentos hoje</p>
+          <p id="kpiAgendaHoje" class="text-sm sm:text-lg font-extrabold mt-0.5 text-sky-600 leading-tight">0 agend. • 0 livres</p>
+          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Agora</p>
+        </button>
+
+        <div class="kpi-card-maaf p-3 sm:p-4" style="--kpi-accent: #10b981;">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-sm mb-2">✂️</div>
+          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Comissões a pagar</p>
+          <p id="kpiComissoesPendentes" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
+          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+        </div>
+
+        <div class="kpi-card-maaf p-3 sm:p-4" style="--kpi-accent: #9333ea;">
+          <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-600 flex items-center justify-center text-sm mb-2">📄</div>
+          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Contas a receber</p>
+          <p id="kpiContasReceber" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
+          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+        </div>
+
+        <div class="kpi-card-maaf p-3 sm:p-4 col-span-2 md:col-span-1" style="--kpi-accent: #d97706;">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center text-sm mb-2">🧾</div>
+          <p class="text-[11px] font-semibold text-[var(--text-muted)]">Contas a pagar</p>
+          <p id="kpiContasPagar" class="text-base sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)]">R$ 0,00</p>
+          <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
+        </div>
+      </div>
+
+      <!-- Navegação de Data do BI (inclui datas posteriores) -->
+      <div class="surface-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div>
-          <h3 class="font-bold text-xs sm:text-sm">Filtro de Data do Painel B.I.</h3>
-          <p class="text-[11px] text-[var(--text-muted)]">Navegue entre datas (incluindo posteriores).</p>
+          <h3 class="font-bold text-xs sm:text-sm">Data de Referência dos Gráficos</h3>
+          <p class="text-[11px] text-[var(--text-muted)]">Avance ou retorne datas para acompanhar a agenda.</p>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
           <button type="button" onclick="navegarDataBI(-1)" aria-label="Dia anterior" class="btn-3d-soft rounded-xl w-9 h-9 flex items-center justify-center font-bold">&lt;</button>
@@ -246,25 +314,35 @@
         </div>
       </div>
 
-      <div class="surface-card rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5">
+      <!-- 1º Gráfico: Horários Agendados x Livres por Profissional -->
+      <div class="surface-card rounded-2xl p-3 sm:p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 id="tituloOcupacaoGeralBI" class="font-bold text-xs sm:text-sm">1. Horários Agendados x Livres por Profissional</h3>
-          <span id="badgeResumoOcupacaoBI" class="text-[11px] font-semibold text-sky-600">0 agendados • 0 livres</span>
+          <span id="badgeResumoOcupacaoBI" class="text-[11px] font-bold text-sky-600">0 agendados • 0 livres</span>
         </div>
         <div id="biGraficosProfissionaisGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
 
-      <div class="surface-card rounded-xl sm:rounded-2xl p-3 sm:p-4">
-        <h3 class="font-bold text-xs sm:text-sm mb-2">2. Comissões por Profissional</h3>
-        <div class="h-32 max-w-[210px] mx-auto">
-          <canvas id="chartComissoesProf"></canvas>
+      <!-- 2º Gráfico: Comissões por Profissional (compacto) + 3º Gráfico: Fluxo de Caixa (Receitas x Despesas) -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4">
+        <div class="surface-card rounded-2xl p-3 sm:p-4">
+          <h3 class="font-bold text-xs sm:text-sm mb-2">2. Comissões por Profissional</h3>
+          <div class="h-32 max-w-[210px] mx-auto">
+            <canvas id="chartComissoesProf"></canvas>
+          </div>
         </div>
-      </div>
 
-      <div class="surface-card rounded-xl sm:rounded-2xl p-3 sm:p-4">
-        <h3 class="font-bold text-xs sm:text-sm mb-2">3. Receitas x Despesas</h3>
-        <div class="h-44">
-          <canvas id="chartReceitasDespesas"></canvas>
+        <div class="surface-card rounded-2xl p-3 sm:p-4 lg:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-bold text-xs sm:text-sm">3. Fluxo de caixa (Receitas x Despesas)</h3>
+            <div class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="text-blue-600">● Entradas <span id="biEntradasResumo">R$ 0,00</span></span>
+              <span class="text-amber-600">■ Saídas <span id="biSaidasResumo">R$ 0,00</span></span>
+            </div>
+          </div>
+          <div class="h-44">
+            <canvas id="chartReceitasDespesas"></canvas>
+          </div>
         </div>
       </div>
     </section>
@@ -1587,6 +1665,16 @@
       const biEl = document.getElementById("biDataRef");
       if (biEl && !biEl.value) biEl.value = new Date().toISOString().slice(0, 10);
       const dataRef = biEl?.value || new Date().toISOString().slice(0, 10);
+      const diasPeriodo = Number(document.getElementById("biPeriodoSelect")?.value || 7);
+      const dtFim = new Date(dataRef + "T12:00:00");
+      const dtIni = new Date(dtFim);
+      dtIni.setDate(dtIni.getDate() - Math.max(0, diasPeriodo - 1));
+      const dataIniStr = dtIni.toISOString().slice(0, 10);
+      const fmtBR = (iso) => iso.split("-").reverse().join("/");
+      const bannerEmp = document.getElementById("biBannerEmpresa");
+      if (bannerEmp) bannerEmp.textContent = state.empresaAtual?.nome || "MAAF BARBER";
+      const bannerPer = document.getElementById("biBannerPeriodoTexto");
+      if (bannerPer) bannerPer.textContent = diasPeriodo === 1 ? fmtBR(dataRef) : `${fmtBR(dataIniStr)} a ${fmtBR(dataRef)}`;
       const mesRef = dataRef.slice(0, 7);
 
       const profs = state.profissionais.filter((p) => p.empresaId === state.empresaId && p.ativo !== false);
@@ -1614,11 +1702,15 @@
       if (state.charts.cp) state.charts.cp.destroy();
       state.charts.cp = new Chart(document.getElementById("chartComissoesProf"), { type: "doughnut", data: { labels: Object.keys(profMap).length ? Object.keys(profMap) : ["Sem dados"], datasets: [{ data: Object.keys(profMap).length ? Object.values(profMap) : [1], backgroundColor: ["#f59e0b", "#38bdf8", "#10b981", "#a855f7"] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "right", labels: { boxWidth: 9, font: { size: 10 } } } } } });
 
-      const lp = state.lancamentos.filter((l) => l.empresaId === state.empresaId && String(l.data || "").startsWith(mesRef));
-      const rec = lp.filter((l) => l.tipo === "entrada").reduce((s, l) => s + Number(l.valor || 0), 0);
-      const desp = lp.filter((l) => l.tipo === "saida").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const lp = state.lancamentos.filter((l) => l.empresaId === state.empresaId && String(l.data || "") >= dataIniStr && String(l.data || "") <= dataRef);
+      const rec = lp.filter((l) => l.tipo === "entrada" && l.status === "pago").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const desp = lp.filter((l) => l.tipo === "saida" && l.status === "pago").reduce((s, l) => s + Number(l.valor || 0), 0);
+      const entEl = document.getElementById("biEntradasResumo"); if (entEl) entEl.textContent = fmtBRL(rec);
+      const saiEl = document.getElementById("biSaidasResumo"); if (saiEl) saiEl.textContent = fmtBRL(desp);
+      const saldoEl = document.getElementById("kpiFaturamento"); if (saldoEl) saldoEl.textContent = fmtBRL(rec - desp);
+      const crEl = document.getElementById("kpiContasReceber"); if (crEl) crEl.textContent = fmtBRL(state.lancamentos.filter((l) => l.empresaId === state.empresaId && l.tipo === "entrada" && l.status !== "pago").reduce((s, l) => s + Number(l.valor || 0), 0));
       if (state.charts.rd) state.charts.rd.destroy();
-      state.charts.rd = new Chart(document.getElementById("chartReceitasDespesas"), { type: "bar", data: { labels: ["Receitas", "Despesas"], datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#10b981", "#f43f5e"] }] }, options: { responsive: true, maintainAspectRatio: false } });
+      state.charts.rd = new Chart(document.getElementById("chartReceitasDespesas"), { type: "bar", data: { labels: ["Entradas", "Saídas"], datasets: [{ label: "R$", data: [rec, desp], backgroundColor: ["#2563eb", "#d97706"], borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
 
       const hoje = new Date().toISOString().slice(0, 10);
       let agH = 0, livH = 0;
