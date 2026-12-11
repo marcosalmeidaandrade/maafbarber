@@ -287,7 +287,7 @@
       </div>
 
       <!-- Cards KPI (compactos no smartphone para liberar espaço aos gráficos) -->
-      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-3.5">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-3.5">
         <div class="kpi-card-maaf p-2 sm:p-4" style="--kpi-accent: #2563eb;">
           <div class="flex items-center gap-1.5 sm:block">
             <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-blue-500/15 text-blue-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">💳</div>
@@ -324,19 +324,23 @@
           <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Em aberto</p>
         </div>
 
-        <div class="kpi-card-maaf p-2 sm:p-4 col-span-2 md:col-span-1 flex items-center justify-between sm:block" style="--kpi-accent: #d97706;">
+        <div class="kpi-card-maaf p-2 sm:p-4" style="--kpi-accent: #d97706;">
           <div class="flex items-center gap-1.5 sm:block">
             <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">🧾</div>
-            <div>
-              <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)]">Contas a pagar</p>
-              <p class="text-[9px] sm:hidden text-[var(--text-muted)]">Em aberto</p>
-            </div>
+            <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] truncate">Contas a pagar</p>
           </div>
-          <div class="text-right sm:text-left">
-            <p id="kpiContasPagar" class="text-sm sm:text-xl font-extrabold sm:mt-0.5 text-[var(--text-main)] leading-tight">R$ 0,00</p>
-            <p class="hidden sm:block text-[10px] text-[var(--text-muted)] mt-0.5">Em aberto</p>
-          </div>
+          <p id="kpiContasPagar" class="text-sm sm:text-xl font-extrabold mt-0.5 text-[var(--text-main)] leading-tight">R$ 0,00</p>
+          <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Em aberto</p>
         </div>
+
+        <button type="button" onclick="abrirClientesPlanosVencendo()" class="kpi-card-maaf p-2 sm:p-4 text-left transition hover:opacity-95" style="--kpi-accent: #e11d48;">
+          <div class="flex items-center gap-1.5 sm:block">
+            <div class="w-5 h-5 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-rose-500/15 text-rose-600 flex items-center justify-center text-[11px] sm:text-sm sm:mb-2 shrink-0">⏳</div>
+            <p class="text-[10px] sm:text-[11px] font-semibold text-[var(--text-muted)] truncate">Planos (5 dias)</p>
+          </div>
+          <p id="kpiPlanosVencendo" class="text-sm sm:text-xl font-extrabold mt-0.5 text-rose-600 leading-tight">0 clientes</p>
+          <p class="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Vencendo/vencidos</p>
+        </button>
       </div>
 
       <!-- Navegação de Data do BI (compacta no smartphone) -->
@@ -571,10 +575,20 @@
             </label>
             <input type="hidden" id="cliFotoUrl" />
           </div>
+          <div>
+            <label for="cliPlanoVencimento" class="block text-[var(--text-muted)] mb-1">Vencimento do Plano</label>
+            <input type="date" id="cliPlanoVencimento" class="w-full surface-soft rounded-xl px-3 py-2" />
+          </div>
           <button type="submit" class="w-full btn-grad-amber rounded-xl px-4 py-2.5 font-bold">Cadastrar Cliente</button>
         </form>
 
-        <h3 class="font-bold text-sm pt-2">Clientes Cadastrados</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-color)]">
+          <h3 class="font-bold text-sm">Clientes Cadastrados</h3>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button type="button" id="btnFiltroCliTodos" onclick="setFiltroClientes('todos')" class="btn-grad-amber rounded-xl px-3 py-1.5 font-bold">Todos</button>
+            <button type="button" id="btnFiltroCliVencendo" onclick="setFiltroClientes('vencendo')" class="btn-3d-soft rounded-xl px-3 py-1.5 font-bold">⏳ Vencendo (5 dias) e Vencidos</button>
+          </div>
+        </div>
         <div id="clientesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 text-xs"></div>
       </div>
     </section>
@@ -1122,6 +1136,10 @@
             <input type="number" id="editClienteCiclos" min="0" class="w-full surface-soft rounded-xl px-3 py-2" />
           </div>
           <div>
+            <label for="editClientePlanoVencimento" class="block text-[var(--text-muted)] mb-1">Vencimento do Plano</label>
+            <input type="date" id="editClientePlanoVencimento" class="w-full surface-soft rounded-xl px-3 py-2" />
+          </div>
+          <div>
             <label for="editClienteProfId" class="block text-[var(--text-muted)] mb-1">Profissional Vinculado</label>
             <select id="editClienteProfId" class="w-full surface-soft rounded-xl px-3 py-2"></select>
           </div>
@@ -1240,7 +1258,7 @@
     const state = {
       autenticado: false, firebaseConectado: false, empresaId: "", role: null,
       usuarioAtivo: null, clienteAtivo: null, ultimoRecibo: null, editContext: null,
-      baixaFinId: null, renovacaoPendente: null, atendimentoFinalizandoId: null, dragAgendamentoId: null, movendoAgendamentoId: null, agendaMobileProfId: null,
+      baixaFinId: null, renovacaoPendente: null, atendimentoFinalizandoId: null, dragAgendamentoId: null, movendoAgendamentoId: null, agendaMobileProfId: null, filtroClientes: "todos",
       senhaProfManual: false, senhaEditProfManual: false,
       empresas: [], barbeirosLogin: [], empresaAtual: null,
       planos: [], clientes: [], fornecedores: [], profissionais: [], produtos: [],
@@ -1334,6 +1352,61 @@
     window.sincronizarSenhaEdicaoProfissional = (tel) => { if (state.editContext?.tipo === "profissional" && !state.senhaEditProfManual) { const el = document.getElementById("editCampo5"); if (el) el.value = extrairQuatroUltimosDigitos(tel); } };
     window.marcarSenhaEditProfManual = () => { state.senhaEditProfManual = true; };
 
+    function calcularDataMaisDias(dias = 30) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(dias));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getStatusVencimentoPlano(cliente) {
+      if (!cliente || !cliente.planoId || !cliente.planoVencimento) return { status: "sem_data", diasRestantes: null };
+      const hoje = new Date(new Date().toISOString().slice(0, 10) + "T12:00:00");
+      const venc = new Date(String(cliente.planoVencimento).slice(0, 10) + "T12:00:00");
+      const diffDias = Math.round((venc - hoje) / (1000 * 60 * 60 * 24));
+      if (diffDias < 0) return { status: "vencido", diasRestantes: diffDias };
+      if (diffDias <= 5) return { status: "vencendo", diasRestantes: diffDias };
+      return { status: "em_dia", diasRestantes: diffDias };
+    }
+
+    function getClientesPlanosVencendoOuVencidos() {
+      return state.clientes.filter((c) => {
+        if (c.empresaId !== state.empresaId || c.ativo === false || !c.planoId) return false;
+        const st = getStatusVencimentoPlano(c);
+        return st.status === "vencido" || st.status === "vencendo";
+      });
+    }
+
+    window.setFiltroClientes = function (modo) {
+      state.filtroClientes = modo === "vencendo" ? "vencendo" : "todos";
+      const bTodos = document.getElementById("btnFiltroCliTodos");
+      const bVenc = document.getElementById("btnFiltroCliVencendo");
+      if (bTodos) bTodos.className = (state.filtroClientes === "todos" ? "btn-grad-amber" : "btn-3d-soft") + " rounded-xl px-3 py-1.5 font-bold";
+      if (bVenc) bVenc.className = (state.filtroClientes === "vencendo" ? "btn-grad-rose" : "btn-3d-soft") + " rounded-xl px-3 py-1.5 font-bold";
+      renderSelectsAndCards();
+    };
+
+    window.abrirClientesPlanosVencendo = function () {
+      state.filtroClientes = "vencendo";
+      setTab("clientes");
+      setFiltroClientes("vencendo");
+    };
+
+    window.enviarWhatsAppVencimentoPlano = function (clienteId) {
+      const cli = state.clientes.find((c) => c.id === clienteId);
+      if (!cli) return;
+      const pl = cli.planoId ? state.planos.find((x) => x.id === cli.planoId) : null;
+      const st = getStatusVencimentoPlano(cli);
+      const dataBR = cli.planoVencimento ? cli.planoVencimento.split("-").reverse().join("/") : "em breve";
+      const empresa = state.empresaAtual?.nome || "MAAF BARBER";
+      let msg = "";
+      if (st.status === "vencido") {
+        msg = `💈 Fala, ${cli.nome}! Tudo certo? 🧔‍♂️👍\n\nPassando para avisar que o seu plano *${pl?.nome || cli.planoNome || "Mensal"}* na *${empresa}* venceu em *${dataBR}*. ⏳\n\nVamos renovar para continuar mantendo o visual sempre na régua? ✂️🔥`;
+      } else {
+        msg = `💈 Fala, ${cli.nome}! Tudo certo? 🧔‍♂️👍\n\nPassando para lembrar que o seu plano *${pl?.nome || cli.planoNome || "Mensal"}* na *${empresa}* vence em *${dataBR}* (${st.diasRestantes === 0 ? "hoje" : `faltam ${st.diasRestantes} dia(s)`}). ⏳\n\nSe quiser já deixar renovado, é só avisar por aqui! ✂️🚀`;
+      }
+      window.open(`https://api.whatsapp.com/send?phone=55${String(cli.whatsapp || "").replace(/\D/g, "")}&text=${encodeURIComponent(msg)}`, "_blank");
+    };
+
     // Renovar Plano Cliente
     window.renovarCicloPlanoCliente = async function (clienteId) {
       if (!state.empresaId || !state.autenticado) return;
@@ -1346,7 +1419,7 @@
       const novoSaldo = Number(cli.planoCiclosRestantes || 0) + ciclosAdicionar;
 
       const { db, doc, updateDoc, collection, addDoc } = window.MAAF_ENV;
-      await updateDoc(doc(db, "clientes", cli.id), { planoNome: plano.nome, planoCiclosRestantes: novoSaldo });
+      await updateDoc(doc(db, "clientes", cli.id), { planoNome: plano.nome, planoCiclosRestantes: novoSaldo, planoVencimento: calcularDataMaisDias(30) });
 
       const receberNoCaixa = confirm(`Plano "${plano.nome}" renovado (+${ciclosAdicionar} ciclos, total ${novoSaldo}).\n\nDeseja fazer o recebimento no CAIXA agora?`);
       const contaReceita = state.planoContas.find((c) => c.grupo === "1. RECEITAS");
@@ -1833,16 +1906,28 @@
               const podeArrastar = !fin && state.role !== "cliente";
               const isMovendo = state.movendoAgendamentoId === a.id;
 
+              const cliObj = state.clientes.find((c) => c.id === a.clienteId);
+              const cliFoto = cliObj?.fotoUrl || "./logo.png";
+
               if (isMobile) {
                 return `<div onclick="event.stopPropagation();abrirModalAcoesAgendamento('${a.id}')" class="${cls} ${isMovendo ? "ring-2 ring-amber-500" : ""} rounded-lg p-1.5 space-y-0.5 shadow-sm cursor-pointer">
-                  <p class="font-bold text-[10px] leading-tight truncate">${a.clienteNome}</p>
+                  <div class="flex items-center gap-1 min-w-0">
+                    <img src="${cliFoto}" alt="${a.clienteNome}" onclick="event.stopPropagation();toggleZoom(this)" class="zoomable-photo w-5 h-5 rounded-full object-cover shrink-0 border border-white/40" />
+                    <p class="font-bold text-[10px] leading-tight truncate">${a.clienteNome}</p>
+                  </div>
                   <p class="text-[9px] opacity-85 truncate">${a.servico}</p>
                   <p class="text-[8px] font-bold opacity-75 truncate">${isMovendo ? "⇄ Movendo..." : a.status}</p>
                 </div>`;
               }
 
               return `<div onclick="event.stopPropagation()" ${podeArrastar ? `draggable="true" ondragstart="onDragStartAgendamento(event,'${a.id}')" ondragend="onDragEndAgendamento(event)"` : ""} class="${cls} ${podeArrastar ? "ag-draggable" : ""} ${isMovendo ? "ring-2 ring-amber-500" : ""} rounded-xl p-2 space-y-1 shadow-sm">
-                <div class="flex justify-between gap-1"><p class="font-bold text-xs">${a.clienteNome}</p><span class="text-[10px] font-bold">${a.status}</span></div>
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <img src="${cliFoto}" alt="${a.clienteNome}" onclick="event.stopPropagation();toggleZoom(this)" class="zoomable-photo w-7 h-7 rounded-full object-cover shrink-0 border border-white/40" />
+                    <p class="font-bold text-xs truncate">${a.clienteNome}</p>
+                  </div>
+                  <span class="text-[10px] font-bold shrink-0">${a.status}</span>
+                </div>
                 <p class="text-[11px]">${a.servico} (${a.hora}–${a.horaFim || somarMinutosHora(a.hora, a.duracaoMin || 30)})</p>
                 ${a.horaInicioReal ? `<p class="text-[10px] font-semibold">Início: ${a.horaInicioReal}${a.horaFimReal ? ` • Fim: ${a.horaFimReal}` : ""}</p>` : ""}
                 ${state.role !== "cliente" ? `<div class="flex flex-wrap gap-1 pt-1">
@@ -1990,6 +2075,7 @@
         const prs = state.profissionais.filter((x) => x.empresaId === state.empresaId && x.ativo !== false);
         const sPl = document.getElementById("editClientePlanoId"); sPl.innerHTML = `<option value="">Sem plano</option>` + pls.map((x) => `<option value="${x.id}">${x.nome}</option>`).join(""); sPl.value = i.planoId || "";
         document.getElementById("editClienteCiclos").value = Number(i.planoCiclosRestantes || 0);
+        document.getElementById("editClientePlanoVencimento").value = i.planoVencimento || "";
         const sPr = document.getElementById("editClienteProfId"); sPr.innerHTML = `<option value="">Sem fixo</option>` + prs.map((x) => `<option value="${x.id}">${x.nome}</option>`).join(""); sPr.value = i.profissionalId || "";
       } else if (tipo === "fornecedor") {
         const i = state.fornecedores.find((x) => x.id === id); if (!i) return;
@@ -2028,7 +2114,7 @@
       else if (tipo === "cliente") {
         const plId = document.getElementById("editClientePlanoId").value, prId = document.getElementById("editClienteProfId").value;
         const plO = state.planos.find((x) => x.id === plId), prO = state.profissionais.find((x) => x.id === prId);
-        payload = { nome: c1, whatsapp: c2.replace(/\D/g, ""), planoId: plId, planoNome: plO?.nome || "", planoCiclosRestantes: plId ? Number(document.getElementById("editClienteCiclos").value || plO?.ciclos || 0) : 0, profissionalId: prId, profissionalNome: prO?.nome || "" };
+        payload = { nome: c1, whatsapp: c2.replace(/\D/g, ""), planoId: plId, planoNome: plO?.nome || "", planoCiclosRestantes: plId ? Number(document.getElementById("editClienteCiclos").value || plO?.ciclos || 0) : 0, planoVencimento: plId ? (document.getElementById("editClientePlanoVencimento")?.value || calcularDataMaisDias(30)) : "", profissionalId: prId, profissionalNome: prO?.nome || "" };
       } else if (tipo === "fornecedor") payload = { nome: c1, whatsapp: c2, cnpj: c3 };
       else if (tipo === "profissional") payload = { nome: c1, telefone: c2, comissaoServico: Number(c3 || 0), comissaoProduto: Number(c4 || 0), senha: c5 || extrairQuatroUltimosDigitos(c2) };
       else if (tipo === "produto") payload = { nome: c1, precoVenda: Number(c2 || 0), estoque: Number(c3 || 0) };
@@ -2219,7 +2305,7 @@
       e.preventDefault();
       const pl = state.planos.find((x) => x.id === document.getElementById("cliPlanoId").value);
       const pr = state.profissionais.find((x) => x.id === document.getElementById("cliProfId").value);
-      await window.MAAF_ENV.addDoc(window.MAAF_ENV.collection(window.MAAF_ENV.db, "clientes"), { empresaId: state.empresaId, nome: document.getElementById("cliNome").value.trim(), whatsapp: document.getElementById("cliWhatsapp").value.replace(/\D/g, ""), planoId: pl?.id || "", planoNome: pl?.nome || "", planoCiclosRestantes: pl ? Number(pl.ciclos || 0) : 0, profissionalId: pr?.id || "", profissionalNome: pr?.nome || "", fotoUrl: document.getElementById("cliFotoUrl").value || "./logo.png", ativo: true });
+      await window.MAAF_ENV.addDoc(window.MAAF_ENV.collection(window.MAAF_ENV.db, "clientes"), { empresaId: state.empresaId, nome: document.getElementById("cliNome").value.trim(), whatsapp: document.getElementById("cliWhatsapp").value.replace(/\D/g, ""), planoId: pl?.id || "", planoNome: pl?.nome || "", planoCiclosRestantes: pl ? Number(pl.ciclos || 0) : 0, planoVencimento: pl ? (document.getElementById("cliPlanoVencimento")?.value || calcularDataMaisDias(30)) : "", profissionalId: pr?.id || "", profissionalNome: pr?.nome || "", fotoUrl: document.getElementById("cliFotoUrl").value || "./logo.png", ativo: true });
       e.target.reset(); showToast("Cliente cadastrado!");
     };
     window.salvarFornecedor = async (e) => { e.preventDefault(); await window.MAAF_ENV.addDoc(window.MAAF_ENV.collection(window.MAAF_ENV.db, "fornecedores"), { empresaId: state.empresaId, nome: document.getElementById("forNome").value.trim(), cnpj: document.getElementById("forCnpj").value.trim(), whatsapp: document.getElementById("forWhatsapp").value.trim(), ativo: true }); e.target.reset(); showToast("Fornecedor salvo!"); };
@@ -2305,7 +2391,7 @@
       } else {
         const pl = state.planos.find((x) => x.id === document.getElementById("vendaPlanoId").value); if (!pl) return showToast("Cadastre um plano.", "warning");
         total = Number(unit.toFixed(2)); const cic = Math.max(1, qtd || pl.ciclos); desc = `Adesão Plano: ${pl.nome} (${cic} ciclos)`;
-        if (cli) await updateDoc(doc(db, "clientes", cli.id), { planoId: pl.id, planoNome: pl.nome, planoCiclosRestantes: (cli.planoId === pl.id ? Number(cli.planoCiclosRestantes || 0) : 0) + cic });
+        if (cli) await updateDoc(doc(db, "clientes", cli.id), { planoId: pl.id, planoNome: pl.nome, planoCiclosRestantes: (cli.planoId === pl.id ? Number(cli.planoCiclosRestantes || 0) : 0) + cic, planoVencimento: calcularDataMaisDias(30) });
       }
       await addDoc(collection(db, "lancamentos"), { empresaId: state.empresaId, tipo: "entrada", descricao: desc, valor: total, data: hoje, status: "pago" });
       state.ultimoRecibo = { titulo: "RECIBO", cliente: cli?.nome || "Cliente", profissional: prof?.nome || "Equipe", descricao: desc, quantidade: qtd, data: hoje, valorTotal: total };
@@ -2337,12 +2423,28 @@
       document.getElementById("nfProduto").innerHTML = prOpts;
       document.getElementById("vendaProdutoId").innerHTML = prOpts;
 
-      document.getElementById("clientesGrid").innerHTML = state.clientes.map((c) => {
+      const clientesVencendo = getClientesPlanosVencendoOuVencidos();
+      const kpiPv = document.getElementById("kpiPlanosVencendo");
+      if (kpiPv) kpiPv.textContent = `${clientesVencendo.length} ${clientesVencendo.length === 1 ? "cliente" : "clientes"}`;
+
+      const listaClientesExibir = state.filtroClientes === "vencendo" ? clientesVencendo : state.clientes;
+      document.getElementById("clientesGrid").innerHTML = listaClientesExibir.length ? listaClientesExibir.map((c) => {
         const pl = c.planoId ? state.planos.find((x) => x.id === c.planoId) : null;
         const pr = c.profissionalId ? state.profissionais.find((x) => x.id === c.profissionalId) : null;
-        const btnRen = pl ? `<button type="button" onclick="renovarCicloPlanoCliente('${c.id}')" class="w-full btn-grad-sky rounded-lg py-1.5 text-[11px] font-bold">Renovar Plano (+${pl.ciclos} ciclos)</button>` : "";
-        return `<div class="surface-soft rounded-2xl p-3 space-y-2 ${c.ativo === false ? "opacity-60" : ""}"><div class="flex items-start gap-2.5"><img src="${c.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-12 h-12 rounded-xl object-cover shrink-0"/><div class="min-w-0 flex-1 space-y-0.5"><p class="font-bold break-words">${c.nome}</p><p class="text-[var(--text-muted)]">WA: ${c.whatsapp || "-"}</p>${pl ? `<p class="text-amber-600 font-semibold break-words whitespace-normal leading-snug">Plano: ${pl.nome} (${c.planoCiclosRestantes ?? 0} rest.)</p>` : ""}${pr ? `<p class="text-sky-600 break-words whitespace-normal">Prof.: ${pr.nome}</p>` : ""}</div></div>${botoesAcaoCard("cliente", c.id, c.ativo, btnRen)}</div>`;
-      }).join("");
+        const stVenc = getStatusVencimentoPlano(c);
+        const vencBR = c.planoVencimento ? c.planoVencimento.split("-").reverse().join("/") : "";
+        let badgeVenc = "";
+        if (pl && vencBR) {
+          if (stVenc.status === "vencido") badgeVenc = `<p class="text-rose-600 font-bold text-[11px]">⚠️ Vencido em ${vencBR}</p>`;
+          else if (stVenc.status === "vencendo") badgeVenc = `<p class="text-amber-600 font-bold text-[11px]">⏳ Vence em ${vencBR} (${stVenc.diasRestantes === 0 ? "hoje" : `${stVenc.diasRestantes}d`})</p>`;
+          else badgeVenc = `<p class="text-[var(--text-muted)] text-[11px]">Venc.: ${vencBR}</p>`;
+        }
+        const btnExtras = pl ? `<div class="grid ${c.whatsapp ? "grid-cols-2" : "grid-cols-1"} gap-1.5">
+          <button type="button" onclick="renovarCicloPlanoCliente('${c.id}')" class="w-full btn-grad-sky rounded-lg py-1.5 px-1 text-[11px] font-bold">Renovar (+${pl.ciclos})</button>
+          ${c.whatsapp ? `<button type="button" onclick="enviarWhatsAppVencimentoPlano('${c.id}')" class="w-full btn-grad-emerald rounded-lg py-1.5 px-1 text-[11px] font-bold">💬 Avisar WA</button>` : ""}
+        </div>` : "";
+        return `<div class="surface-soft rounded-2xl p-3 space-y-2 ${c.ativo === false ? "opacity-60" : ""} ${stVenc.status === "vencido" ? "ring-1 ring-rose-500/60" : (stVenc.status === "vencendo" ? "ring-1 ring-amber-500/60" : "")}"><div class="flex items-start gap-2.5"><img src="${c.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-12 h-12 rounded-xl object-cover shrink-0"/><div class="min-w-0 flex-1 space-y-0.5"><p class="font-bold break-words">${c.nome}</p><p class="text-[var(--text-muted)]">WA: ${c.whatsapp || "-"}</p>${pl ? `<p class="text-amber-600 font-semibold break-words whitespace-normal leading-snug">Plano: ${pl.nome} (${c.planoCiclosRestantes ?? 0} rest.)</p>` : ""}${badgeVenc}${pr ? `<p class="text-sky-600 break-words whitespace-normal">Prof.: ${pr.nome}</p>` : ""}</div></div>${botoesAcaoCard("cliente", c.id, c.ativo, btnExtras)}</div>`;
+      }).join("") : `<p class="col-span-full text-[var(--text-muted)] text-xs py-4">Nenhum cliente encontrado neste filtro.</p>`;
 
       document.getElementById("fornecedoresLista").innerHTML = state.fornecedores.map((f) => `<div class="surface-soft rounded-2xl p-3 space-y-2"><p class="font-bold">${f.nome}</p><p class="text-[var(--text-muted)]">${f.cnpj || ""} • ${f.whatsapp || ""}</p>${botoesAcaoCard("fornecedor", f.id, f.ativo)}</div>`).join("");
       document.getElementById("profissionaisGrid").innerHTML = state.profissionais.map((p) => `<div class="surface-soft rounded-2xl p-3 space-y-2"><div class="flex items-center gap-2.5"><img src="${p.fotoUrl || "./logo.png"}" onclick="toggleZoom(this)" class="zoomable-photo w-12 h-12 rounded-xl object-cover shrink-0"/><div><p class="font-bold">${p.nome}</p><p class="text-[var(--text-muted)]">${p.telefone || ""} • PIN: ${p.senha || extrairQuatroUltimosDigitos(p.telefone)}</p><p class="text-amber-600">${p.comissaoServico}% serv. | ${p.comissaoProduto}% prod.</p></div></div>${botoesAcaoCard("profissional", p.id, p.ativo)}</div>`).join("");
